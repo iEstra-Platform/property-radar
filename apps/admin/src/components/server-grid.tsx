@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Alert, Box } from "@mui/material";
+import { Alert, Box, Button, Stack } from "@mui/material";
 import {
   DataGrid,
   type GridColDef,
@@ -18,7 +18,7 @@ export interface GridRequest {
 }
 export interface GridPage<T> {
   rows: T[];
-  total: number;
+  total?: number | null;
   hasNextPage?: boolean;
 }
 export function boundGridRequest(
@@ -46,12 +46,14 @@ export function ServerGrid<T extends GridValidRowModel>({
   load,
   selectedIds,
   onSelect,
+  onRowClick,
 }: {
   resource: string;
   columns: GridColDef<T>[];
   allowedFields: readonly string[];
   selectedIds?: string[];
   onSelect?: (ids: string[]) => void;
+  onRowClick?: (row: T) => void;
   load: (request: GridRequest, signal: AbortSignal) => Promise<GridPage<T>>;
 }) {
   const [pagination, setPagination] = useState<GridPaginationModel>({
@@ -68,7 +70,8 @@ export function ServerGrid<T extends GridValidRowModel>({
   });
   return (
     <Box>
-      {query.isError && <Alert severity="error">Unable to load records.</Alert>}
+      {query.isError && <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void query.refetch()}>Retry</Button>}>Unable to load records.</Alert>}
+      <Stack direction="row" sx={{ justifyContent: "flex-end", mb: 1 }}><Button size="small" onClick={() => void query.refetch()} disabled={query.isFetching}>Refresh</Button></Stack>
       <Box sx={{ height: 520, width: "100%" }}>
         <DataGrid
           rows={query.data?.rows ?? []}
@@ -86,8 +89,9 @@ export function ServerGrid<T extends GridValidRowModel>({
               : undefined
           }
           columns={columns}
+          onRowClick={onRowClick ? (params) => onRowClick(params.row) : undefined}
           rowCount={
-            query.data?.total === undefined || query.data.total === -1
+            query.data?.total == null || query.data.total === -1
               ? -1
               : Math.min(query.data?.total ?? 0, request.perPage * 1000)
           }

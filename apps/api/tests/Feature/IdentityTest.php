@@ -208,14 +208,14 @@ class IdentityTest extends TestCase
         $owner = $this->person('platform-owner');
         User::factory()->count(30)->create(['name' => 'Fixture search person']);
         $this->login($owner, true);
-        $page = $this->getJson('/api/v1/admin/users?per_page=10&q=Fixture&sort=name&direction=asc')->assertOk();
-        $this->assertCount(10, $page->json('data'));
+        $page = $this->getJson('/api/v1/admin/users?per_page=25&q=Fixture&sort=name&direction=asc')->assertOk();
+        $this->assertCount(25, $page->json('data'));
         $page->assertJsonPath('pagination.total', null)->assertJsonPath('pagination.has_more', true);
         $this->getJson('/api/v1/admin/users?per_page=101')->assertUnprocessable();
         $this->getJson('/api/v1/admin/users?sort=password')->assertUnprocessable();
         $this->assertArrayNotHasKey('password', $page->json('data.0'));
         foreach (['administrators', 'organizations', 'roles', 'account-activity', 'verification-requests', 'audit-logs'] as $resource) {
-            $this->getJson('/api/v1/admin/'.$resource.'?per_page=5')->assertOk()->assertJsonPath('pagination.per_page', 5);
+            $this->getJson('/api/v1/admin/'.$resource.'?per_page=25')->assertOk()->assertJsonPath('pagination.per_page', 25);
         }
     }
 
@@ -226,10 +226,10 @@ class IdentityTest extends TestCase
         for ($i = 0; $i < 30; $i++) {
             app(Audit::class)->record($owner, 'fixture.event', 'user', $owner->public_id, ['password' => 'must not persist'], ['status' => 'active']);
         }
-        $first = $this->getJson('/api/v1/admin/audit-logs?per_page=10')->assertOk();
+        $first = $this->getJson('/api/v1/admin/audit-logs?per_page=25')->assertOk();
         $next = $first->json('pagination.next_cursor');
         $this->assertNotNull($next);
-        $second = $this->getJson('/api/v1/admin/audit-logs?per_page=10&cursor='.urlencode($next))->assertOk();
+        $second = $this->getJson('/api/v1/admin/audit-logs?per_page=25&cursor='.urlencode($next))->assertOk();
         $this->assertNotSame($first->json('data.0.id'), $second->json('data.0.id'));
         $this->getJson('/api/v1/admin/audit-logs?from=2026-01-01&to=2026-11-30')->assertStatus(422);
         $row = DB::table('audit_events')->where('action', 'fixture.event')->first();

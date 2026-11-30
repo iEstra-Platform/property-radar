@@ -44,6 +44,9 @@ export function AdminShell({
             "verification.read",
           ],
           ["/audit-logs", "Audit logs", "audit.read"],
+          ["/reports", "Financial reports", "reporting.read"],
+          ["/reports/transactions", "Payment transactions", "reporting.read"],
+          ["/reports/exports", "Report exports", "reporting.export"],
           ...[
             ["plans", "Plans"], ["plan-versions", "Plan versions"], ["features", "Features"], ["grants", "Entitlement grants"],
             ["accounts", "Billing accounts"], ["subscriptions", "Subscriptions"], ["invoices", "Invoices"],

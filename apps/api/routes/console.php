@@ -13,6 +13,7 @@ use App\Modules\Intelligence\Infrastructure\RefreshMarketSummaries;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 Artisan::command('billing:configure', function () {
@@ -64,6 +65,18 @@ Artisan::command('identity:bootstrap-owner {email} {--reason=}', function () {
 
 Schedule::job(new ExpireListings)->everyFifteenMinutes()->withoutOverlapping();
 Schedule::job(new RefreshMarketSummaries)->dailyAt('00:20')->withoutOverlapping();
+Schedule::call(function () {
+    $expired = DB::table('reporting_exports')->where('status', 'completed')->where('expires_at', '<=', now())->orderBy('id')->limit(500)->get(['id', 'object_key']);
+    if ($expired->isEmpty()) {
+        return;
+    }
+    $disk = Storage::disk(config('filesystems.default'));
+    $keys = $expired->pluck('object_key')->filter()->values()->all();
+    if ($keys !== [] && $disk->delete($keys) === false) {
+        throw new RuntimeException('Unable to delete expired report export objects.');
+    }
+    DB::table('reporting_exports')->whereIn('id', $expired->pluck('id'))->update(['status' => 'expired', 'object_key' => null, 'updated_at' => now()]);
+})->name('report-export-expiry')->daily()->withoutOverlapping();
 Schedule::call(function () {
     DB::transaction(function () {
         $sources = DB::table('ingestion_sources')->where('enabled', true)->where('reuse_permission_status', 'authorized')->whereNotNull('permission_reviewed_at')->whereNull('paused_at')->where(fn ($query) => $query->whereNull('next_run_at')->orWhere('next_run_at', '<=', now()))->where(fn ($query) => $query->whereNull('circuit_open_until')->orWhere('circuit_open_until', '<=', now()))->orderBy('next_run_at')->orderBy('id')->limit(50)->lockForUpdate()->get();

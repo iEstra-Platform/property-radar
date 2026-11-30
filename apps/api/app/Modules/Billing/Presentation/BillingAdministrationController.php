@@ -43,7 +43,9 @@ final class BillingAdministrationController
         $query = match ($resource) {
             'plans' => DB::table('billing_plans as p')->leftJoin('billing_plan_versions as v', function ($join) {
                 $join->on('v.plan_id', '=', 'p.id')->whereNull('v.retired_at');
-            })->selectRaw("concat(p.public_id, '-', coalesce(v.interval,'none')) as id, p.public_id as plan_id, p.code, p.name, p.status, v.public_id as price_id, v.interval, v.currency, v.amount_minor, v.version, v.features, p.created_at"),
+            })->selectRaw("concat(p.public_id, '-', coalesce(v.interval,'none')) as id, p.public_id as plan_id, p.code, p.name, p.status, v.public_id as price_id, v.interval, v.currency, v.amount_minor, v.version, v.features, p.created_at")
+                ->selectSub(DB::table('billing_subscriptions as s')->join('billing_plan_versions as pv', 'pv.id', '=', 's.plan_version_id')->whereColumn('pv.plan_id', 'p.id')->whereIn('s.status', ['active', 'past_due', 'scheduled_cancellation'])->selectRaw('COUNT(*)'), 'active_subscriber_count')
+                ->selectSub(DB::table('billing_transactions as t')->join('billing_plan_versions as pv', 'pv.id', '=', 't.plan_version_id')->whereColumn('pv.plan_id', 'p.id')->where('t.status', 'confirmed')->where('t.transaction_type', 'charge')->selectRaw('COALESCE(SUM(t.gross_minor),0)'), 'confirmed_gross_collections_minor'),
             'plan-versions' => DB::table('billing_plan_versions as v')->join('billing_plans as p', 'p.id', '=', 'v.plan_id')->select(['v.public_id as id', 'p.name as plan_name', 'v.version', 'v.interval', 'v.currency', 'v.amount_minor', 'v.trial_days', 'v.grace_days', 'v.features', 'v.published_at as created_at']),
             'features' => DB::table('billing_features')->select(['key as id', 'key', 'type', 'period', 'description', 'created_at']),
             'grants' => DB::table('billing_entitlement_grants as g')->join('billing_accounts as a', 'a.id', '=', 'g.account_id')->join('billing_plan_versions as v', 'v.id', '=', 'g.plan_version_id')->join('billing_plans as p', 'p.id', '=', 'v.plan_id')->select(['g.public_id as id', 'a.public_id as account_id', 'p.name as plan_name', 'g.reason', 'g.starts_at', 'g.ends_at', 'g.revoked_at', 'g.created_at']),
@@ -89,7 +91,9 @@ final class BillingAdministrationController
             $query->where($dateField, '<', now()->parse($input['to'])->addDay()->toDateString().' 00:00:00+00');
         }
 
-        return ApiResponse::page($query->orderBy($sortField ?? $dateField, $input['direction'] ?? 'desc')->orderByDesc($idField)->paginate((int) ($input['per_page'] ?? 25)));
+        $page = $query->orderBy($sortField ?? $dateField, $input['direction'] ?? 'desc')->orderByDesc($idField)->simplePaginate((int) ($input['per_page'] ?? 25), ['*'], 'page', (int) ($input['page'] ?? 1));
+
+        return response()->json(['data' => $page->items(), 'meta' => ['request_id' => $request->attributes->get('request_id')], 'pagination' => ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => null, 'has_more' => $page->hasMorePages()]]);
     }
 
     public function changePrice(Request $request, string $plan, SecurityAudit $audit): JsonResponse

@@ -9,7 +9,7 @@ type Resource = "plans" | "plan-versions" | "features" | "grants" | "accounts" |
 type Row = { id: string; plan_id?: string; interval?: string; amount_minor?: number; features?: Record<string, unknown> | string; [key: string]: unknown };
 type PlanVersion = { id: string; plan_name: string; interval: string; amount_minor: number; version: number };
 const definitions: Record<Resource, { title: string; fields: [string, string, number][] }> = {
-  plans: { title: "Plans", fields: [["name","Plan",180],["code","Code",160],["interval","Billing interval",130],["amount_minor","Price (centavos)",160],["currency","Currency",100],["version","Price version",120],["status","Status",120]] },
+  plans: { title: "Plans", fields: [["name","Plan",180],["code","Code",160],["interval","Billing interval",130],["amount_minor","Price (centavos)",160],["currency","Currency",100],["version","Price version",120],["active_subscriber_count","Active subscribers",140],["confirmed_gross_collections_minor","Confirmed gross (centavos)",220],["status","Status",120]] },
   "plan-versions": { title: "Plan versions", fields: [["plan_name","Plan",180],["version","Version",100],["interval","Interval",120],["amount_minor","Amount (centavos)",160],["trial_days","Trial days",100],["grace_days","Grace days",100],["created_at","Published",190]] },
   features: { title: "Features", fields: [["key","Feature key",240],["type","Type",120],["period","Usage period",120],["description","Description",260]] },
   grants: { title: "Entitlement grants", fields: [["account_id","Billing account",240],["plan_name","Plan",180],["reason","Reason",260],["starts_at","Starts",190],["ends_at","Ends",190],["revoked_at","Revoked",190]] },
@@ -44,8 +44,8 @@ export function BillingResource({ resource }: { resource: Resource }) {
     if (search.trim()) params.set("q", search.trim().slice(0,120));
     const filter = request.filter.items[0];
     if (filter?.value != null) { params.set("filter_field", filter.field); params.set("filter_value", String(filter.value).slice(0,120)); }
-    const response = await api<{ data: Row[]; pagination: { total: number } }>(`/admin/billing/${resource}?${params}`, { signal });
-    return { rows: response.data, total: response.pagination.total };
+    const response = await api<{ data: Row[]; pagination: { total?: number | null; has_more?: boolean } }>(`/admin/billing/${resource}?${params}`, { signal });
+    return { rows: response.data, total: response.pagination.total, hasNextPage: response.pagination.has_more };
   }, [resource, search]);
   const columns: GridColDef<Row>[] = definition.fields.map(([field, headerName, width]) => ({ field, headerName, width, sortable: sortable[resource].includes(field), filterable: filterable[resource].includes(field), valueFormatter: (value: unknown) => value == null ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value) }));
   if (resource === "plans") columns.push({ field: "actions", headerName: "Price", width: 125, sortable: false, filterable: false, renderCell: (params: GridRenderCellParams<Row>) => <Button onClick={() => { setSelected(params.row); setAmount(String((params.row.amount_minor ?? 0) / 100)); setInterval(params.row.interval ?? "month"); setFeatures(typeof params.row.features === "string" ? params.row.features : JSON.stringify(params.row.features ?? {}, null, 2)); }}>Publish price</Button> });

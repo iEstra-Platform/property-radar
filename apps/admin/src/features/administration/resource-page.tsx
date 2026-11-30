@@ -14,6 +14,8 @@ import {
   Typography,
   Checkbox,
   FormControlLabel,
+  Tabs,
+  Tab,
 } from "@mui/material";
 import {
   getGridStringOperators,
@@ -531,6 +533,7 @@ function ResourceDetails({
                   Deletion request: {request.reason}
                 </Alert>
               ))}
+              {permissions.includes("billing.read") && <UserBillingHistory userId={user.data.data.id} />}
             </>
           )}
           {!userResource && resource !== "roles" && (
@@ -758,4 +761,23 @@ function ResourceDetails({
       </DialogActions>
     </Dialog>
   );
+}
+
+type BillingHistorySection = "subscriptions" | "payments" | "invoices" | "usage";
+type BillingHistoryRow = { id?: string; [key: string]: unknown };
+function UserBillingHistory({ userId }: { userId: string }) {
+  const [section, setSection] = useState<BillingHistorySection>("subscriptions");
+  const titles: { key: BillingHistorySection; title: string; fields: [string, string, number][] }[] = [
+    { key: "subscriptions", title: "Subscriptions", fields: [["plan", "Plan", 180], ["interval", "Interval", 100], ["amount_minor", "Price (centavos)", 140], ["status", "Status", 130], ["period_end", "Period ends", 180]] },
+    { key: "payments", title: "Payments", fields: [["reference", "Reference", 190], ["provider", "Gateway", 120], ["transaction_type", "Type", 100], ["gross_minor", "Gross (centavos)", 140], ["status", "Status", 120], ["paid_at", "Paid", 180]] },
+    { key: "invoices", title: "Invoices", fields: [["invoice_number", "Invoice", 170], ["status", "Status", 120], ["total_minor", "Total (centavos)", 140], ["due_at", "Due", 160], ["paid_at", "Paid", 160]] },
+    { key: "usage", title: "Entitlement usage", fields: [["feature", "Feature", 220], ["type", "Type", 120], ["period_key", "Period", 140], ["used", "Used", 100], ["updated_at", "Updated", 180]] },
+  ];
+  const selected = titles.find(item => item.key === section)!;
+  const load = async (request: GridRequest, signal: AbortSignal): Promise<GridPage<BillingHistoryRow>> => {
+    const result = await api<{ data: BillingHistoryRow[]; pagination: { has_more: boolean } }>(`/admin/users/${userId}/history/${section}?page=${request.page}&per_page=${request.perPage}`, { signal });
+    return { rows: result.data.map((row, index) => ({ ...row, id: row.id ?? `${section}-${index}` })), total: -1, hasNextPage: result.pagination.has_more };
+  };
+  const columns: GridColDef<BillingHistoryRow>[] = selected.fields.map(([field, headerName, width]) => ({ field, headerName, width, sortable: false, filterable: false, valueFormatter: (value: unknown) => value == null ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value) }));
+  return <Box><Typography variant="h6" sx={{ mt: 2 }}>Billing history</Typography><Tabs value={section} onChange={(_, value: BillingHistorySection) => setSection(value)} aria-label="User billing history">{titles.map(item => <Tab key={item.key} value={item.key} label={item.title} />)}</Tabs><ServerGrid key={`user-${section}`} resource={`user-${userId}-${section}`} columns={columns} allowedFields={[]} load={load} /></Box>;
 }

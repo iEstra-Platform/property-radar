@@ -36,6 +36,17 @@ final class BillingTest extends TestCase
         $this->assertSame(10, DB::table('billing_plan_versions')->count());
     }
 
+    public function test_billing_administration_grids_use_unknown_totals_and_has_more_pagination(): void
+    {
+        $finance = $this->person('finance-administrator');
+        $this->login($finance, true);
+
+        $this->getJson('/api/v1/admin/billing/accounts?per_page=25')->assertOk()
+            ->assertJsonPath('pagination.total', null)
+            ->assertJsonPath('pagination.per_page', 25)
+            ->assertJsonPath('pagination.has_more', false);
+    }
+
     public function test_checkout_uses_server_price_and_refuses_unconfigured_provider(): void
     {
         $user = $this->person();
