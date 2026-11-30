@@ -1,4 +1,4 @@
-import { DiscoveryTemplate } from "../../components/templates/discovery-template";
+import { redirect } from "next/navigation";
 export default function Page() {
-  return <DiscoveryTemplate application="condo-radar" />;
+  redirect("/condos");
 }

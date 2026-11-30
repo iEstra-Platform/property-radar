@@ -1,5 +1,23 @@
 # Implementation progress
 
+## Phase 04 — CondoRadar implementation in progress
+
+- [x] Review Phase 01–03 architecture and establish CondoRadar ownership over shared Catalog and Geography references.
+- [x] Add normalized developer, development, tower, phase, unit, offer, payment, source, regulatory, construction, turnover, inventory, summary, and history schema.
+- [x] Add public bounded discovery/detail/comparison/developer/saved-development APIs and CondoRadar routes.
+- [x] Add permission-gated administrative queries, server-side MUI grids, source/developer/project/offer/payment/timeline entry forms and async relation lookup.
+- [x] Add public CondoRadar discovery, lifecycle pages, details, comparison, developer profiles and account saved developments.
+- [x] Add append-only price/status history, payment-schedule version guard, source-aware publishing, audit events and async summary refresh.
+- [ ] Finish regulatory document/source-reference writes, phase-level management, and project media upload/processing UI.
+- [x] Run the additive PostgreSQL/PostGIS migration and four isolated API integration tests (39 assertions), including cursor limits, public-ID isolation, admin permission/audit behavior, and immutable payment schedule versions.
+- [x] Run the complete Laravel/PostgreSQL suite: 63 tests and 757 assertions, including Phase 01–03 regression coverage.
+- [x] Run `pnpm check`: design-token check, ESLint, TypeScript, 14 frontend tests, and production builds for both Next.js apps.
+- [x] Pass Laravel Pint across all 112 API files; fix the queued-summary trait import found by administrator integration testing.
+- [ ] Run CondoRadar browser flows, representative-volume EXPLAIN ANALYZE, and route authorization review.
+- [ ] Finish regulatory document/source-reference writes, phase-level management, project media upload/processing UI, and the full acceptance review.
+
+No real project facts or property fixtures are seeded. The phase remains in progress: document/source-reference mutations, phase-level management, a project media upload/processing flow, browser-level verification, representative query plans, and the full route authorization review remain incomplete. Do not treat the currently read-only regulatory and verification grids as complete management workflows.
+
 ## Phase 03 — implemented; local acceptance verified
 
 - [x] Review instructions, existing Identity/Administration boundaries and Phase 03 requirements.

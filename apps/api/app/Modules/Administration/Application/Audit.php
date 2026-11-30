@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 final class Audit implements SecurityAudit
 {
-    private const SAFE = ['title', 'asking_price_minor', 'transaction_type', 'name', 'email', 'status', 'email_verified_at', 'role_ids', 'permissions', 'owner_id', 'member_id', 'verification_status', 'type', 'active', 'session_id', 'organization_id', 'categories', 'alert_interval_minutes', 'key', 'category', 'psgc_code', 'level', 'saved'];
+    private const SAFE = ['title', 'asking_price_minor', 'transaction_type', 'name', 'email', 'status', 'email_verified_at', 'role_ids', 'permissions', 'owner_id', 'member_id', 'verification_status', 'type', 'active', 'session_id', 'organization_id', 'categories', 'alert_interval_minutes', 'key', 'category', 'psgc_code', 'level', 'saved', 'slug', 'official_website', 'is_published', 'claimed_tower_count', 'verified_tower_count', 'claimed_unit_count', 'verified_unit_count', 'price_minor', 'total_contract_price_minor', 'monthly_equity_minor', 'equity_period_months', 'target_turnover_at', 'actual_turnover_at', 'progress_percent', 'valid_from', 'valid_until', 'update_date', 'document_type', 'claim_type'];
 
     /** @param array<string,mixed> $before
      * @param array<string,mixed> $after */

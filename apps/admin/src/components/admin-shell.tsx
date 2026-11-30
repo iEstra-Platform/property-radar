@@ -45,6 +45,7 @@ export function AdminShell({
           ],
           ["/audit-logs", "Audit logs", "audit.read"],
           ...[
+            ["/condo-sources", "Condo data sources"],
             ["/properties", "Properties"],
             ["/listings", "Listings"],
             ["/foreclosures", "Foreclosures"],
@@ -55,6 +56,19 @@ export function AdminShell({
             ["/reported-listings", "Reported listings"],
             ["/listing-history", "Listing history"],
           ].map(([href, label]) => [href!, label!, "catalog.read"]),
+          ...[
+            ["/condo-developers", "Condo developers"],
+            ["/condo-developments", "Condo developments"],
+            ["/condo-towers", "Towers"],
+            ["/condo-unit-types", "Unit types"],
+            ["/condo-offers", "Condo offers"],
+            ["/condo-promotions", "Promotions"],
+            ["/condo-payment-schedules", "Property payment schedules"],
+            ["/condo-construction-updates", "Construction updates"],
+            ["/condo-turnover-schedules", "Turnover schedules"],
+            ["/condo-regulatory-documents", "Regulatory documents"],
+            ["/condo-verification-records", "Verification records"],
+          ].map(([href, label]) => [href!, label!, "condo.read"]),
           ["/security", "Confirm identity", "admin.access"],
         ]
           .filter(([, , permission]) => permissions.includes(permission!))

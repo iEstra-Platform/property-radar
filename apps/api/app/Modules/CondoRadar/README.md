@@ -1,5 +1,5 @@
 # CondoRadar
 
-Owns: Developments, buildings, units, construction and turnover timelines. References Catalog and Geography.
+Owns condominium developers, developments, towers, phases, unit types, reliably identified units, source references, media/documents, license-to-sell records, offers, payment schedule versions, construction and turnover timelines, and development summaries. It references Geography cities and the shared Catalog listing when an individual unit is also marketed as a resale/rental/auction. CondoRadar never makes a second physical-property record for a shared Catalog property.
 
-Add Domain, Application, Infrastructure and Presentation directories when needed. Cross-module writes go through owning application actions. Share read contracts or IDs. Eloquent models belong in Infrastructure. Do not wrap every model in a repository.
+Application queries expose cursor-paginated, lightweight public discovery and separate bounded detail sections. Administration uses explicit whitelists, recent-authenticated privileged access, operation permissions and required reasons; actions use the SecurityAudit contract. Verified fields and publication require condo.verify. Unknown project facts remain null, marketing descriptions are labelled claims, history tables are immutable, and payment schedules can only be superseded by a new version. Summary refreshes are queued. No project fixtures are seeded in application databases.

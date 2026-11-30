@@ -12,12 +12,13 @@ return [
         'admin.access', 'users.read', 'users.status', 'users.sessions', 'users.roles',
         'organizations.read', 'organizations.manage', 'roles.read', 'roles.manage',
         'activity.read', 'verification.read', 'verification.review', 'audit.read',
+        'condo.read', 'condo.manage', 'condo.verify',
     ],
     'roles' => [
         'platform-owner' => ['name' => 'Platform owner', 'rank' => 100, 'owner' => true, 'privileged' => true, 'permissions' => ['*']],
-        'platform-administrator' => ['name' => 'Platform administrator', 'rank' => 80, 'privileged' => true, 'permissions' => ['admin.access', 'users.read', 'users.status', 'users.sessions', 'users.roles', 'organizations.read', 'organizations.manage', 'roles.read', 'roles.manage', 'activity.read', 'verification.read', 'verification.review', 'audit.read']],
+        'platform-administrator' => ['name' => 'Platform administrator', 'rank' => 80, 'privileged' => true, 'permissions' => ['admin.access', 'users.read', 'users.status', 'users.sessions', 'users.roles', 'organizations.read', 'organizations.manage', 'roles.read', 'roles.manage', 'activity.read', 'verification.read', 'verification.review', 'audit.read', 'condo.read', 'condo.manage', 'condo.verify']],
         'finance-administrator' => ['name' => 'Finance administrator', 'rank' => 60, 'privileged' => true, 'permissions' => ['admin.access', 'users.read', 'organizations.read', 'roles.read', 'audit.read']],
-        'content-administrator' => ['name' => 'Content administrator', 'rank' => 50, 'privileged' => true, 'permissions' => ['admin.access', 'users.read', 'organizations.read', 'verification.read', 'verification.review']],
+        'content-administrator' => ['name' => 'Content administrator', 'rank' => 50, 'privileged' => true, 'permissions' => ['admin.access', 'users.read', 'organizations.read', 'verification.read', 'verification.review', 'condo.read', 'condo.manage', 'condo.verify']],
         'support-administrator' => ['name' => 'Support administrator', 'rank' => 40, 'privileged' => true, 'permissions' => ['admin.access', 'users.read', 'users.status', 'users.sessions', 'organizations.read', 'activity.read', 'verification.read']],
         'buyer' => ['name' => 'Buyer', 'rank' => 0, 'privileged' => false, 'permissions' => []],
         'broker' => ['name' => 'Broker', 'rank' => 0, 'privileged' => false, 'permissions' => []],
@@ -33,6 +34,7 @@ return [
     'notification_categories' => ['property_updates', 'development_updates', 'product_updates'],
     'free_entitlements' => [
         'saved_properties' => ['type' => 'boolean', 'value' => true, 'period' => 'none'],
+        'saved_developments' => ['type' => 'boolean', 'value' => true, 'period' => 'none'],
         'saved_searches.limit' => ['type' => 'limit', 'value' => (int) env('FREE_SAVED_SEARCH_LIMIT', 3), 'period' => 'none'],
         'alerts.minimum_interval_minutes' => ['type' => 'frequency', 'value' => (int) env('FREE_ALERT_INTERVAL_MINUTES', 1440), 'period' => 'none'],
         'ai.allowance' => ['type' => 'limit', 'value' => (int) env('FREE_AI_ALLOWANCE', 0), 'period' => 'month'],
