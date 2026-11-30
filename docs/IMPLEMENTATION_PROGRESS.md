@@ -1,0 +1,101 @@
+# Implementation progress
+
+## Phase 01 — foundation implemented; local acceptance verified
+
+Date: 2026-11-30 (Asia/Manila). Hosted CI verification remains pending. Do not treat the hosted CI acceptance criterion as satisfied until its first successful GitHub run.
+
+## Implementation checklist
+
+- [x] Review permanent instructions and inspect repository. Only AGENTS.md existed; no working application was replaced.
+- [x] Initialize monorepo with four applications, four shared packages, independent pnpm/Composer/uv locks, infrastructure, scripts and CI.
+- [x] Establish all twelve domain ownership boundaries. Identity owns the first model and tables; remaining modules reserve documented boundaries without speculative business code.
+- [x] PostgreSQL/PostGIS migration, BIGINT internals, unique public ULIDs, indexed foreign keys, UTC connection conventions and isolated test database.
+- [x] Laravel /api/v1 envelopes, safe errors, validation format, request IDs, pagination helpers, configurable rate limiting and dependency readiness.
+- [x] Sanctum installation and token migration; fail-closed grid request and Horizon authorization. No privileged business endpoint is exposed.
+- [x] Public Atomic Design controls, states, dialog, breadcrumbs, pagination, property-card foundation, homepage, product entries and validated search shell.
+- [x] Separate MUI application, responsive shell, theme provider, Community server grid, Community paired date pickers, loading/error boundaries and request cancellation.
+- [x] Canonical design tokens with generated CSS drift check. No fabricated inventory, prices, market metrics or charts.
+- [x] Docker API/web/admin/Python/PostGIS/Redis/Horizon/scheduler/Nginx/S3/mail services, health checks, persisted volumes and randomly generated local credentials.
+- [x] Automated tests, lint, type checks, formatting, static analysis, audits, redacted secret scanning and production frontend builds.
+- [x] Architecture, API/OpenAPI, database, design, security, performance, billing, setup documentation and three ADRs.
+- [x] Local acceptance and query-plan review.
+- [ ] Hosted GitHub Actions run. The repository has no remote; workflow execution cannot be verified here.
+
+## Verified results
+
+| Check | Result |
+| --- | --- |
+| pnpm check | Passed token drift check, ESLint, all workspace TypeScript checks, 11 unit/component tests and both Next.js production builds |
+| Chromium browser tests | 4 passed against production builds: search/navigation, invalid input, mobile layout and runtime errors |
+| Laravel in Linux Docker | 16 tests passed, 111 assertions, including real PostGIS migration and identity checks |
+| PHP quality | Composer validation, Pint and Larastan level 6 passed |
+| Python | Ruff and 3 tests passed on Windows and Linux Docker with Python 3.13 |
+| Dependency audits | pnpm, Composer and pip-audit reported no known third-party vulnerabilities; the local unpublished Python package is not a PyPI audit target |
+| Secret scanning | Gitleaks passed with redaction; generated caches and ignored local credentials excluded |
+| Compose | Final image builds and startup passed; 11 runtime services healthy; migration and storage initialization jobs exited successfully |
+| Fresh database bootstrap | Separate temporary Compose project created both development and test databases from an empty volume; temporary project and its volumes were removed |
+| Gateway smoke | Public homepage, both product routes, search, admin, liveness, PostgreSQL/Redis readiness and safe 404 envelope passed |
+| Database plan | Public-ID lookup used users_public_id_unique via Index Only Scan, 0 heap fetches, 0.056ms execution on the empty local test table |
+| Schema review | User public-ID/email indexes and session user-ID/last-activity indexes present |
+| Visual review | Desktop public/admin and 390px mobile screenshots inspected; no horizontal overflow in browser checks |
+
+Measured five consecutive requests per route through the local Docker gateway after startup. Median response times: liveness 21.17ms, readiness 18.50ms, public homepage 38.93ms. These are local development observations, not production throughput or realistic property-query benchmarks. Raw samples and screenshots are in ignored artifacts/.
+
+## Corrections made during verification
+
+- Replaced a Windows-mounted shell initializer with SQL for portable fresh database startup.
+- Corrected non-root working-directory ownership and separated dependency layers from source copies for rebuild caching.
+- Added dynamic Docker DNS resolution to Nginx upstreams for container replacement.
+- Forced both server and environment test settings and added a pre-migration database guard; tests cannot silently fall back to the development database.
+- Matched Laravel 13 lowercase ULID generation using framework validation.
+- Updated the vulnerable Python test-runner dependency and reran its audit.
+- Made technical health probes independent of rate-limiter cache availability; business API routes retain rate limiting.
+- Kept queue blocking shorter than Redis read timeout and queue timeout shorter than retry_after.
+
+## Scope, assumptions and remaining work
+
+No Git remote or commit was created. Git was initialized locally. Hosted CI is configured but has not run; no deployment was performed.
+
+This is a development Docker stack, not a production deployment recipe. Production TLS/FPM or equivalent runtime, separate database roles, privileged administrator MFA, audit persistence, operational alerting, backups and restore validation must be implemented in their relevant phases before release.
+
+Search accepts and validates queries and product selection, then shows an explicit empty-coverage state. There is no inventory or licensed data source yet. The administration shell contains no sensitive records or privileged operations. Grid and date-range foundations are reusable components, not simulated business screens.
+
+Authentication workflows, role/entitlement configuration, actual property search, ingestion adapters, AI provider integration, billing/PayMongo and subscription management remain later-phase work. Python currently publishes a health heartbeat and does not consume Laravel queue internals. No mock production data or fake market analytics was introduced.
+
+No listing query or large dataset exists to benchmark. Realistic fixture-volume EXPLAIN ANALYZE and cache invalidation must accompany future domain queries. Current static shells change on rebuild; admin query caching has a 30-second stale time and cancellation, with no mutation invalidation needed yet.
+
+Windows native PHP lacks PostgreSQL/Redis/process extensions used by the full stack. Run integration and Horizon checks in Linux Docker. The repository retains AGENTS.md as the permanent engineering contract.
+
+## Phase 02 — implemented; local acceptance verified
+
+Implementation checklist:
+- [x] Inspect Phase 01, instructions, dependencies and application boundaries.
+- [x] Database identity/RBAC/organizations, configurable entitlements and append-only audits.
+- [x] Cookie/CSRF authentication, verification/recovery, sessions and account lifecycle.
+- [x] MFA enrollment/challenge/recovery and mandatory privileged MFA.
+- [x] Policy-protected organization and administrative APIs with bounded queries.
+- [x] Public account/security/organization UI and MUI administration pages.
+- [x] Security/isolation tests, browser flows, static checks, builds and query plans.
+- [x] Documentation, ADRs and final acceptance review.
+
+Decisions: keep shared organizations in Identity; use Laravel Fortify's maintained TOTP provider, Sanctum session cookies, configurable database roles/permissions, and explicit ownership invariants. No billing implementation or fabricated records.
+
+
+### Phase 02 acceptance evidence
+
+Verified locally on 2026-11-30 (Asia/Manila):
+
+- PostgreSQL/PostGIS PHP suite: 44 tests, 403 assertions, including role/last-owner safeguards, mandatory/optional MFA and replay protection, signed verification/password recovery, sessions/expiry/revocation, rate limits, organization isolation/invitations and entitlements. Route inspection tests require every administration operation to declare authentication, session, verification, privileged MFA and permission middleware, plus recent authentication for mutations. Multi-page account/audit tests verify safe public IDs and valid cursors.
+- Frontend: token drift, zero-warning ESLint, strict TypeScript, 14 unit tests and production builds for both Next.js applications passed.
+- Chromium: 7 tests passed against an isolated browser database. Covered CSRF rejection, HttpOnly/Lax cookie handling, registration, queued Mailpit verification and reset links, login with the reset password, logout, denied buyer administration, mandatory owner MFA, all seven server-backed grids, page navigation, reason-required suspension, independent organization verification, and mobile layouts. Screenshots/traces are in ignored artifacts. Browser-only rate settings accommodate exercising all screens rapidly; normal stack throttles are unchanged.
+- Laravel Pint (77 PHP application files), Larastan level 6, Composer validation and dependency audit passed. pnpm audit and redacted Gitleaks scan found no known vulnerabilities/leaked secrets. Unchanged Python checks passed (3 tests).
+- Local Docker stack rebuilt and healthy; additive migrations applied. Gateway/public/admin/readiness/error smoke checks passed. Main development database contains zero user fixtures; browser fixtures remain isolated.
+- EXPLAIN ANALYZE on 10,000 temporary users and 50,000 temporary audits: selective user search 11.253ms; bounded audit index scan 0.037ms. All performance fixtures rolled back. These are local observations, not production benchmarks. The guarded SQL lives in apps/api/tests/Performance/identity.sql.
+
+### Corrections and scope
+
+Preserved Phase 01 boundaries: Identity owns all user/organization mutation actions; Administration orchestrates and owns immutable audits through the SecurityAudit contract. Fixed non-JSON authentication redirects, malformed structured email validation, first-party origin enforcement before account/mail writes, TOTP replay handling, cursor alias mapping, grid pagination loading state, and cached-navigation assumptions in browser checks. Audit writes accompany sensitive mutations in transactions. Indexed date/ID ordering matches chronological cursor queries.
+
+No hosted CI run, remote repository or deployment exists yet. CI is configured for the same checks but remains unverified on GitHub. Production TLS, least-privilege database users, backup/restore operations, retention policy and deployment hardening remain release requirements. No production-readiness claim is made.
+
+Saved properties are a real empty, read-only foundation until licensed Catalog records exist. Account deletion requests are persisted and visible in authorized user details; irreversible fulfillment/retention is a reviewed future workflow. Subscription summaries, billing plans/PayMongo, actual saved searches/alerts/listings/AI consumption and paid entitlement resolution remain their later phases. The free provider already declares the required boolean, usage, frequency, member, listing, API and AI allowance contracts. No fake property/financial records or default privileged users were introduced. Owner bootstrap requires an existing verified account and an audit reason; MFA is enforced before administration access.

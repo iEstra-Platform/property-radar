@@ -1,0 +1,11 @@
+<?php
+
+use App\Support\Health\ReadinessController;
+use App\Support\Http\ApiResponse;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/health', fn () => ApiResponse::success(['status' => 'ok']))->withoutMiddleware('throttle:api');
+Route::get('/ready', ReadinessController::class)->withoutMiddleware('throttle:api');
+
+require __DIR__.'/identity.php';
+require __DIR__.'/administration.php';

@@ -1,0 +1,94 @@
+name: Foundation checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm audit --audit-level high
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: propertyradar_test
+          POSTGRES_USER: propertyradar
+          POSTGRES_PASSWORD: ci-only-ephemeral
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U propertyradar -d propertyradar_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7.4.8-alpine
+        ports: ['6379:6379']
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      APP_ENV: testing
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: propertyradar
+      DB_PASSWORD: ci-only-ephemeral
+      REDIS_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, redis, pcntl, posix, bcmath, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: composer validate --strict
+      - run: composer lint
+      - run: composer analyse
+      - run: php artisan test
+      - run: composer audit
+  workers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.10'
+      - run: uv sync --frozen --project apps/workers
+      - run: uv run --project apps/workers ruff check apps/workers
+      - run: uv run --project apps/workers pytest apps/workers/tests
+      - run: uv run --project apps/workers pip-audit
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 dir /repo --redact --config /repo/.gitleaks.toml
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: python scripts/bootstrap.py
+      - run: docker compose up --build --wait --wait-timeout 300
+      - run: python scripts/smoke.py
+      - run: pnpm test:browser
+      - if: always()
+        run: docker compose down

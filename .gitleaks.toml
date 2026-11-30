@@ -1,0 +1,6 @@
+title = "PropertyRadar secret scanning"
+[extend]
+useDefault = true
+[[allowlists]]
+description = "Generated dependencies and ignored local configuration"
+paths = ['''(^|/)(artifacts|storage/framework/cache)/''', '''(^|/)(node_modules|vendor|\.next|\.venv|\.git)/''', '''(^|/)\.env$''', '''(^|/)uv\.lock$''', '''(^|/)pnpm-lock\.yaml$''']

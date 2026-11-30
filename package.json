@@ -1,0 +1,36 @@
+{
+  "name": "property-radar-ph",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.14 <25"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @propertyradar/web dev",
+    "dev:admin": "pnpm --filter @propertyradar/admin dev",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "build": "pnpm --filter @propertyradar/web build && pnpm --filter @propertyradar/admin build",
+    "check": "pnpm tokens:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "test:browser": "node scripts/browser-tests.mjs",
+    "tokens:generate": "node scripts/design-tokens.mjs",
+    "tokens:check": "node scripts/design-tokens.mjs --check"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.0",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.4.6",
+    "jsdom": "^27.0.0",
+    "prettier": "3.8.3",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
+  },
+  "type": "module"
+}
