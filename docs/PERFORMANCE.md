@@ -59,3 +59,7 @@ CSV export requests always persist a bounded date range (default30, maximum366 d
 ## Public acquisition pages (Phase 09 foundation)
 
 Homepage data uses three bounded public reads (six current listings, four foreclosures, six developments) and a five-minute Next.js revalidation window. Source modules keep feed selection bounded, selective and cursor-paginated. Sitemap dynamic segments are cached for up to an hour and currently export only the first 50 feed records per domain; add cursor-backed segmented sitemaps before public catalog volume exceeds that bound. Business/admin history grids are server paginated. No large-volume public web vitals or search crawl metrics have been measured yet.
+
+## Phase 10 performance verification status
+
+`tests/load/public-discovery.js` provides a modest k6 regression workload for bounded PropertyRadar, CondoRadar, developer, and comparable feeds. It is not a capacity test. No requested-scale synthetic dataset has been generated, and no concurrent p50/p95/p99, database CPU/connection, memory, queue latency, cache-hit, or frontend Lighthouse measurements are available. The only representative query plans currently recorded are the isolated identity and PropertyRadar plans above; CondoRadar, intelligence, reporting, billing, ingestion, and watchlist plan reviews remain open. See `docs/PHASE_10_OPERATIONS.md` for reproducible test setup, cache boundaries, and evidence requirements.

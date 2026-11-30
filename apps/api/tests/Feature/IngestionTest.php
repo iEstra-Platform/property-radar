@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\Concerns\InteractsWithIdentity;
 use Tests\TestCase;
 
@@ -105,5 +106,53 @@ class IngestionTest extends TestCase
         $this->assertSame(2, DB::table('ingestion_field_provenance')->count());
         $this->assertSame('pending_review', DB::table('ingestion_candidates')->value('status'));
         $this->assertSame(2, Http::recorded()->count());
+    }
+
+    public function test_collector_blocks_private_network_targets_before_sending_a_request(): void
+    {
+        Http::fake();
+        $source = DB::table('ingestion_sources')->insertGetId([
+            'public_id' => strtolower((string) Str::ulid()), 'name' => 'Explicit loopback SSRF fixture', 'category' => 'partner',
+            'official_url' => 'https://127.0.0.1/metadata', 'adapter_type' => 'rest', 'access_method' => 'partner_feed',
+            'reuse_permission_status' => 'authorized', 'permission_reviewed_at' => now(), 'allowed_data_scope' => '[]',
+            'enabled' => true, 'health_status' => 'unknown', 'rate_limit_requests' => 10, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $run = DB::table('ingestion_runs')->insertGetId([
+            'public_id' => strtolower((string) Str::ulid()), 'source_id' => $source, 'status' => 'queued', 'trigger_type' => 'manual',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(SourceCollector::class)->collect($run);
+            $this->fail('Expected loopback URL to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Private or reserved network addresses are blocked', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_collector_blocks_ipv6_loopback_targets_before_sending_a_request(): void
+    {
+        Http::fake();
+        $source = DB::table('ingestion_sources')->insertGetId([
+            'public_id' => strtolower((string) Str::ulid()), 'name' => 'Explicit IPv6 loopback SSRF fixture', 'category' => 'partner',
+            'official_url' => 'https://[::1]/metadata', 'adapter_type' => 'rest', 'access_method' => 'partner_feed',
+            'reuse_permission_status' => 'authorized', 'permission_reviewed_at' => now(), 'allowed_data_scope' => '[]',
+            'enabled' => true, 'health_status' => 'unknown', 'rate_limit_requests' => 10, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $run = DB::table('ingestion_runs')->insertGetId([
+            'public_id' => strtolower((string) Str::ulid()), 'source_id' => $source, 'status' => 'queued', 'trigger_type' => 'manual',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(SourceCollector::class)->collect($run);
+            $this->fail('Expected IPv6 loopback URL to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Private or reserved network addresses are blocked', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
     }
 }

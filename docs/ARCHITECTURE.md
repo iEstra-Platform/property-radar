@@ -78,3 +78,7 @@ Reporting owns read-only cross-domain query services and future aggregate/export
 ## Public product and Marketplace (Phase 09 foundation)
 
 Next.js renders the public homepage from bounded, cache-revalidated PropertyRadar and CondoRadar APIs; sections are omitted without current published/verified records. Public metadata, robots rules, canonicals, and a sitemap index are generated in the web application. Marketplace owns organization business profiles, consent records and property inquiries. It references Identity organization membership and Catalog listings; it does not create a second listing or allow partner writes into catalog facts. Inquiry reads and status updates are restricted to the exact recipient organization. Profile publication requires independent admin review and verified organization status. Advertising campaign delivery, developer inventory write/import workflows, and automated marketing delivery remain later implementation work.
+
+## Production operations boundary (Phase 10)
+
+The root Compose topology serves local development and integration tests. It is not the production runtime: Laravel and Next.js use development servers and the repository has no selected provider, production TLS edge, workload identity, external observability, or approved backup/recovery objectives. Production packaging and deployment must be added as an environment-specific architecture decision without exposing database, Redis, Horizon, or worker services. The current release gate and operator procedures are in `docs/PHASE_10_OPERATIONS.md`.

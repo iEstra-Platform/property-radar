@@ -132,7 +132,21 @@ final class SourceCollector
 
     private function assertPublicHost(string $host): void
     {
-        $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        $host = trim($host, '[]');
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $addresses = [$host];
+        } else {
+            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+            $addresses = [];
+            foreach (is_array($records) ? $records : [] as $record) {
+                foreach (['ip', 'ipv6'] as $field) {
+                    if (isset($record[$field]) && is_string($record[$field])) {
+                        $addresses[] = $record[$field];
+                    }
+                }
+            }
+            $addresses = array_values(array_unique($addresses));
+        }
         if ($addresses === []) {
             throw new RuntimeException('Source hostname did not resolve to a public address.');
         }

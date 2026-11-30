@@ -1,5 +1,21 @@
 # Implementation progress
 
+## Phase 10 — production hardening and deployment review in progress
+
+- [x] Review the local stack, CI workflow, monitoring notes, query-plan fixtures, security controls, and applicable architecture instructions.
+- [x] Add an isolated PostgreSQL custom-dump procedure with checksums, retention bounds, and a restore verifier restricted to generated `propertyradar_restore_*` databases; complete a local schema restore drill against `propertyradar_test` and confirm the scratch database is removed.
+- [x] Add a conservative k6 public-discovery profile and document required test-scale, resource, latency, and cache measurements.
+- [x] Add baseline framing, content-type, referrer, object, and base-URI response headers at the local Nginx edge; validate Nginx configuration and add a loopback-SSRF regression test that proves no fetch is sent.
+- [x] Document the observed cache TTLs, existing EXPLAIN evidence, production boundary, migration/rollback approach, and concrete release blockers; record ADR 0012.
+- [ ] Complete the requested representative-scale dataset generation and load matrix for catalog, CondoRadar, Identity, billing, reports, ingestion, and alerts.
+- [ ] Profile Lighthouse/Core Web Vitals and browser traces; review every primary query family with representative PostgreSQL plans and before/after evidence.
+- [ ] Close the full application security, DNS-rebinding/egress, payment concurrency/out-of-order, outage/replay, and financial reconciliation reviews.
+- [ ] Select and implement production PHP/Next.js images, TLS/proxy trust, least-privilege database roles, worker egress policy, OIDC deployment, protected staging/production workflows, container scanning, and rollback/smoke automation.
+- [ ] Configure external error/trace/metrics/queue/payment/source/storage alerting, object/config backup, approved RPO/RTO and retention, then pass isolated restore drills.
+- [ ] Complete final cross-phase browser, sandbox payment, backup, security and production-scale acceptance.
+
+Phase 10 is in progress and does not establish production readiness. Local verification passed 97 Laravel tests (1,147 assertions), Larastan, Pint (157 files), `pnpm check` (14 frontend tests and both production builds), Composer/pnpm audits, Nginx config validation, and an isolated PostgreSQL test-database restore drill. The local Compose stack remains development-only. Production provider, DNS/TLS edge, external monitoring, object backup destination, OIDC trust, PayMongo merchant approval, retention, and RPO/RTO are not configured. The Python dependency audit could not run on the current Windows host because `uv` is unavailable; although CI contains the audit command, its hosted result was not inspected in this phase. Representative-scale load and browser profiling are not run. See `docs/PHASE_10_OPERATIONS.md` for the operational record and release gate.
+
 ## Phase 06 — real estate intelligence foundation in progress
 
 - [x] Reuse immutable catalog and CondoRadar history and add a bounded, cursor-paginated asking-price history summary.

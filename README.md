@@ -1,6 +1,6 @@
 # PropertyRadar PH
 
-Unified PropertyRadar and CondoRadar platform, beginning in Cebu. Phases 01–09 establish shared application foundations and public/product workflows; implementation status and launch blockers are tracked in `docs/IMPLEMENTATION_PROGRESS.md`. Production property inventory and paid functionality are not bundled as demo data.
+Unified PropertyRadar and CondoRadar platform, beginning in Cebu. Phases 01–09 establish shared application foundations and public/product workflows; Phase 10 hardening and production readiness are in progress. Implementation status and launch blockers are tracked in `docs/IMPLEMENTATION_PROGRESS.md`. Production property inventory and paid functionality are not bundled as demo data.
 
 ## Local setup
 
@@ -44,7 +44,7 @@ Laravel integration tests use a separate `propertyradar_test` database. Never ru
 
 ## Repository and decisions
 
-See [architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md), [API](docs/API.md), [design](docs/DESIGN_SYSTEM.md), [security](docs/SECURITY.md), [performance](docs/PERFORMANCE.md), [billing](docs/BILLING.md), [ADRs](docs/adr), and [implementation progress](docs/IMPLEMENTATION_PROGRESS.md). Permanent instructions live in [AGENTS.md](AGENTS.md).
+See [architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md), [API](docs/API.md), [design](docs/DESIGN_SYSTEM.md), [security](docs/SECURITY.md), [performance](docs/PERFORMANCE.md), [billing](docs/BILLING.md), [Phase 10 operations and release gate](docs/PHASE_10_OPERATIONS.md), [ADRs](docs/adr), and [implementation progress](docs/IMPLEMENTATION_PROGRESS.md). The Compose stack is local-development only; the Phase 10 runbook lists the missing production controls. Permanent instructions live in [AGENTS.md](AGENTS.md).
 
 Framework references: [Laravel installation](https://laravel.com/docs/13.x/installation), [Next.js App Router](https://nextjs.org/docs/app), [MUI server data](https://mui.com/x/react-data-grid/server-side-data/). Exact installed versions are recorded in independent lockfiles.
 
