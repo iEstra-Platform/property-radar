@@ -7,8 +7,9 @@ The official name is **iestra**, styled in lowercase. The primary tagline is “
 | Asset | Source and permission | Intended use | Attribution |
 | --- | --- | --- | --- |
 | `packages/design-tokens/assets/brand/iestra-logo.png` | Project owner confirmed this file as the approved iestra logo during Phase 11. | Horizontal logo on light backgrounds in the public header and Console. | None specified by the owner. |
+| `apps/web/public/favicon.ico`, `apps/admin/public/favicon.ico` | Identical copies of the favicon supplied by the project owner. | Public and Console browser icons. | None specified by the owner. |
 
-Preserve the supplied file's aspect ratio, colors, typography and proportions. It is the single authoritative source imported by both applications. No owner-approved icon-only, favicon, dark-background or social-sharing adaptation has been identified; those uses require approved assets or approval of an adaptation. Do not create a replacement. No property or architecture photographs are bundled by this change; use only authorized listing-specific media or a neutral unavailable state.
+Preserve the supplied logo's aspect ratio, colors, typography and proportions. It is the authoritative horizontal logo imported by both applications. The supplied favicon is used unchanged. Other icon-only, dark-background and social-sharing adaptations require approved assets or approval of an adaptation. Do not create a replacement. Use only authorized listing-specific media or a neutral unavailable state.
 
 ## Design language
 

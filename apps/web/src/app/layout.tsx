@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import logo from "@propertyradar/design-tokens/brand/iestra-logo.png";
 import { Header, Footer } from "../components/organisms/site-chrome";
 import "../styles/globals.css";
 export const metadata: Metadata = {
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
   },
   description:
     "Explore Philippine properties and condominium developments. Coverage starts in Cebu.",
-  icons: { icon: logo.src },
+  icons: { icon: "/favicon.ico" },
   openGraph: { siteName: "iestra", locale: "en_PH", type: "website" },
 };
 export default function RootLayout({ children }: { children: ReactNode }) {

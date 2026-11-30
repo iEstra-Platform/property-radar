@@ -1,10 +1,13 @@
 import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 test("public and administration favicons resolve to the approved image", async ({ request }) => {
+  const icon = await readFile("apps/web/public/favicon.ico");
   for (const origin of ["http://127.0.0.1:3100", "http://127.0.0.1:3101"]) {
     const response = await request.get(`${origin}/favicon.ico`);
     expect(response.ok()).toBeTruthy();
-    expect(response.headers()["content-type"]).toContain("image/png");
+    expect(response.headers()["content-type"]).toContain("image/x-icon");
+    expect(await response.body()).toEqual(icon);
   }
 });
 
