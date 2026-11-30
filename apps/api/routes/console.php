@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Administration\Application\Audit;
+use App\Modules\Billing\Application\ConfigureBilling;
 use App\Modules\Catalog\Application\CatalogConfiguration;
 use App\Modules\Catalog\Infrastructure\ExpireListings;
 use App\Modules\Identity\Application\AccountSessions;
@@ -13,6 +14,16 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
+
+Artisan::command('billing:configure', function () {
+    app(ConfigureBilling::class)->handle();
+    $this->info('Billing plan and feature configuration synchronized. Published price versions were preserved.');
+});
+
+Schedule::call(function () {
+    DB::table('billing_subscriptions')->where('status', 'scheduled_cancellation')->whereNotNull('cancel_at')->where('cancel_at', '<=', now())->update(['status' => 'cancelled', 'updated_at' => now()]);
+    DB::table('billing_subscriptions')->whereIn('status', ['active', 'past_due'])->whereNotNull('period_end')->where('period_end', '<=', now())->where(fn ($query) => $query->whereNull('grace_ends_at')->orWhere('grace_ends_at', '<=', now()))->update(['status' => 'expired', 'updated_at' => now()]);
+})->name('billing-subscription-expiry')->hourly()->withoutOverlapping();
 
 Schedule::command('horizon:snapshot')->everyFiveMinutes()->withoutOverlapping();
 

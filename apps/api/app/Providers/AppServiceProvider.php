@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Modules\Administration\Application\Audit;
+use App\Modules\Billing\Domain\PaymentGateway;
+use App\Modules\Billing\Infrastructure\PayMongoGateway;
 use App\Modules\Identity\Domain\SecurityAudit;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SecurityAudit::class, Audit::class);
+        $this->app->bind(PaymentGateway::class, PayMongoGateway::class);
     }
 
     public function boot(): void

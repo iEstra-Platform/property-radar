@@ -14,3 +14,4 @@ require __DIR__.'/catalog.php';
 require __DIR__.'/condoradar.php';
 require __DIR__.'/ingestion.php';
 require __DIR__.'/intelligence.php';
+require __DIR__.'/billing.php';

@@ -45,6 +45,12 @@ export function AdminShell({
           ],
           ["/audit-logs", "Audit logs", "audit.read"],
           ...[
+            ["plans", "Plans"], ["plan-versions", "Plan versions"], ["features", "Features"], ["grants", "Entitlement grants"],
+            ["accounts", "Billing accounts"], ["subscriptions", "Subscriptions"], ["invoices", "Invoices"],
+            ["payments", "Payments"], ["refunds", "Refunds"], ["webhook-events", "Webhook events"],
+            ["reconciliation-exceptions", "Reconciliation exceptions"],
+          ].map(([resource, label]) => [`/billing/${resource}`, label!, resource === "refunds" ? "billing.refunds.manage" : resource === "reconciliation-exceptions" ? "billing.reconciliation.read" : "billing.read"]),
+          ...[
             ["sources", "Data sources"],
             ["schedules", "Collection schedules"],
             ["runs", "Ingestion runs"],

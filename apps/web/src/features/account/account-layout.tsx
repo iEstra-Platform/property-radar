@@ -53,6 +53,9 @@ export function AccountLayout({ children }: { children: ReactNode }) {
             ["/account/saved-searches", "Saved searches"],
             ["/account/notifications", "Notification preferences"],
             ["/account/organizations", "Organizations"],
+            ["/account/billing", "Current plan"],
+            ["/account/billing/invoices", "Billing history"],
+            ["/account/billing/payments", "Payment history"],
             ["/account/activity", "Account activity"],
           ].map(([href, label]) => (
             <Link key={href} href={href!}>

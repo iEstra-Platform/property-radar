@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
+use App\Modules\Billing\Infrastructure\BillingEntitlements;
 use App\Modules\Identity\Domain\FeatureEntitlements;
-use App\Modules\Identity\Infrastructure\FreeEntitlements;
 use App\Modules\Identity\Infrastructure\User;
 use App\Modules\Identity\Presentation\UserPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -23,7 +23,7 @@ final class IdentityServiceProvider extends ServiceProvider
     {
         Fortify::ignoreRoutes();
         Passkeys::ignoreRoutes();
-        $this->app->bind(FeatureEntitlements::class, FreeEntitlements::class);
+        $this->app->bind(FeatureEntitlements::class, BillingEntitlements::class);
     }
 
     public function boot(): void

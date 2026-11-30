@@ -36,6 +36,12 @@ x-api-env: &api-env
   CATALOG_MAP_MAX_SPAN: ${CATALOG_MAP_MAX_SPAN:-3}
   CATALOG_MAP_GRID_CELLS: ${CATALOG_MAP_GRID_CELLS:-16}
   CATALOG_PUBLIC_COORDINATE_GRID: ${CATALOG_PUBLIC_COORDINATE_GRID:-0.02}
+  BILLING_PROVIDER: paymongo
+  PAYMONGO_ENVIRONMENT: ${PAYMONGO_ENVIRONMENT:-test}
+  PAYMONGO_SECRET_KEY: ${PAYMONGO_SECRET_KEY:-}
+  PAYMONGO_WEBHOOK_SECRET_TEST: ${PAYMONGO_WEBHOOK_SECRET_TEST:-}
+  PAYMONGO_WEBHOOK_SECRET_LIVE: ${PAYMONGO_WEBHOOK_SECRET_LIVE:-}
+  PAYMONGO_PAYMENT_METHOD_TYPES: ${PAYMONGO_PAYMENT_METHOD_TYPES:-}
   CATALOG_MEDIA_MAX_KB: ${CATALOG_MEDIA_MAX_KB:-5120}
   CATALOG_MEDIA_MAX_DIMENSION: ${CATALOG_MEDIA_MAX_DIMENSION:-3000}
 x-api: &api
@@ -78,7 +84,7 @@ services:
       retries: 20
   migrate:
     <<: *api
-    command: [php, artisan, migrate, --force]
+    command: [sh, -c, 'php artisan migrate --force && php artisan identity:configure && php artisan catalog:configure && php artisan billing:configure']
     restart: 'no'
   api:
     <<: *api

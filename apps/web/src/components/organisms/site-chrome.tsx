@@ -10,6 +10,7 @@ export function Header() {
         <Link href="/condos">New developments</Link>
         <Link href="/intelligence/calculators">Calculators</Link>
         <Link href="/intelligence/market">Market activity</Link>
+        <Link href="/pricing">Plans and pricing</Link>
         <Link href="/account">Account</Link>
       </nav>
     </header>

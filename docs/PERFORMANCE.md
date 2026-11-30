@@ -45,3 +45,7 @@ The scheduler claims at most 50 due sources per minute; each run processes at mo
 ## Phase 06 intelligence bounds
 
 Listing price history uses keyset pagination (default 50, maximum 250); comparable search is limited to 50 same-city/type records published within 365 days and uses existing catalog publication indexes. Market reads require a city/type pair and date bounds no longer than 1,095 days, query the daily summary table, limit returned rows and cache normalized filter keys. Daily summary refresh is a scheduler job rather than page-time work. Assistant search is limited to 10 requests/minute and uses the existing bounded public feed queries (12 rows); parsed text is never interpolated into SQL. The comparable and market aggregation plans still require representative `EXPLAIN ANALYZE` verification before Phase 06 acceptance. No production-scale latency claim is made.
+
+## Billing query and processing bounds
+
+Billing public plans are a bounded configured set. Customer invoice/payment history uses indexed account plus descending timestamp/ID cursor pagination (default 25, max 50). Admin billing grids permit 25/50/100 rows and apply search, filters, sort, and date bounds in PostgreSQL with no full-count query. Webhook payloads are capped at 1 MiB and unique provider IDs avoid duplicate queue work. The current implementation has not yet recorded representative billing `EXPLAIN ANALYZE` plans or implemented scheduled provider reconciliation; no billing latency or settlement completeness claim is made.

@@ -3,7 +3,7 @@
   "info": {
     "title": "PropertyRadar PH API",
     "version": "2.0.0",
-    "description": "Shared identity, PropertyRadar and CondoRadar catalog APIs, plus permission-gated authorized ingestion administration. See API.md for session, source permission, evidence and bounded pagination semantics."
+    "description": "Shared identity, PropertyRadar and CondoRadar APIs, permission-gated authorized ingestion administration, and Phase 07 billing foundation. See API.md for session and bounded pagination semantics."
   },
   "servers": [
     {
@@ -11,6 +11,12 @@
     }
   ],
   "paths": {
+    "/billing/plans": {"get": {"operationId": "list_billing_plans", "summary": "List configured plan price versions", "responses": {"200": {"$ref": "#/components/responses/Success"}}}},
+    "/billing/account": {"get": {"operationId": "get_billing_account", "security": [{"sessionCookie": []}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}},
+    "/billing/checkout": {"post": {"operationId": "create_billing_checkout", "security": [{"sessionCookie": []}], "description": "Uses server-side plan price. Subscription activation requires a verified signed provider event.", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["price_id"], "properties": {"price_id": {"type": "string", "format": "ulid"}, "billing_account_id": {"type": "string", "format": "ulid"}}}}}}, "responses": {"201": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}, "429": {"$ref": "#/components/responses/Error"}}}},
+    "/billing/invoices": {"get": {"operationId": "list_billing_invoices", "security": [{"sessionCookie": []}], "parameters": [{"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 50}}, {"name": "cursor", "in": "query", "schema": {"type": "string", "maxLength": 2048}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}},
+    "/billing/payments": {"get": {"operationId": "list_billing_payments", "security": [{"sessionCookie": []}], "parameters": [{"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 50}}, {"name": "cursor", "in": "query", "schema": {"type": "string", "maxLength": 2048}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}},
+    "/webhooks/paymongo": {"post": {"operationId": "receive_paymongo_webhook", "summary": "Verify, durably store, and enqueue PayMongo events", "responses": {"200": {"description": "Event stored or duplicate already received"}, "401": {"$ref": "#/components/responses/Error"}, "413": {"$ref": "#/components/responses/Error"}}}},
     "/intelligence/calculators/{kind}": {
       "post": {
         "operationId": "calculate_investment_estimate",

@@ -64,3 +64,9 @@ The Ingestion module owns source permission records, collection schedules/runs, 
 ## Phase 06 intelligence
 
 Intelligence owns derived metrics and analysis; Catalog/PropertyRadar and CondoRadar remain owners of source facts and mutation actions. Read APIs reuse published, source-authorized domain queries. Comparables are bounded and explicitly asking-price based; daily PropertyRadar aggregates are scheduled into a read model and cached. Calculators use integer minor-unit amounts and basis-point rates. Scoring weights and version are configuration, and unsupported components are disclosed as missing. Natural-language search currently parses into a bounded filter allowlist and cannot issue SQL. Saved searches are owned by the account and rate-limited alerts remain inactive until a notification matching/delivery worker is implemented. ADR 0008 records methodology and limitations.
+
+## Billing module (Phase 07)
+
+Billing is an additive domain module shared by PropertyRadar and CondoRadar. Identity continues to own user and organization authorization and the `FeatureEntitlements` contract; Billing resolves that contract from current paid subscriptions, temporary configurable free entitlements, and audited complimentary grants. `PaymentGateway` isolates PayMongo. Checkout writes internal invoice/attempt state before external checkout creation, and a signed asynchronous event confirms transactions and a balanced ledger posting. Financial history is not represented as editable generic CRUD.
+
+The initial recurring billing scope is deliberately gated: the implemented checkout is manual one-time renewal. Merchant activation for recurring PayMongo subscriptions, automated renewal state, refunds, reconciliation, settlement import, and tax-document generation remain pending capabilities. See ADR 0009 and `docs/BILLING.md` for the boundary and prerequisites.
