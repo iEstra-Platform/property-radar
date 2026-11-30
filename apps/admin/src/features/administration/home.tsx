@@ -1,15 +1,20 @@
 "use client";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@propertyradar/api-client/react";
-import { AdministrationResource } from "./resource-page";
+import { api } from "@propertyradar/api-client";
+import { moneyLabel } from "@propertyradar/validation";
+import { tokens } from "@propertyradar/design-tokens";
+import { Alert, Box, Button, CircularProgress, Grid, Paper, Stack, Typography } from "@mui/material";
+import { BarChart } from "@mui/x-charts/BarChart";
+type Overview = { range:{from:string;to:string}; freshness:string; users:{total:number;new_registrations:number}; subscriptions:{active:number}; financial:{gross_collections_minor:number}; catalog:{published_listings:number;published_developments:number;pending_listing_verifications:number}; operations:{failed_ingestion_runs:number}; registrations_by_day:{day:string;count:number}[] };
 export function AdministrationHome() {
-  const { session, ready } = useSession();
-  if (!ready) return <p>Loading activity…</p>;
-  const permissions = session?.user?.permissions ?? [];
-  return permissions.includes("activity.read") ? (
-    <AdministrationResource resource="account-activity" />
-  ) : permissions.includes("users.read") ? (
-    <AdministrationResource resource="users" />
-  ) : (
-    <p>Select an area from the navigation.</p>
-  );
+ const { session, ready }=useSession(); const permissions=session?.user?.permissions??[]; const canReport=permissions.includes("reporting.read");
+ const query=useQuery({queryKey:["platform-overview"],queryFn:({signal})=>api<{data:Overview}>("/admin/reports/overview",{signal}),enabled:ready&&canReport,staleTime:60000});
+ const data=query.data?.data;
+ const stats=data?[["Total users",data.users.total.toLocaleString()],["Published listings",data.catalog.published_listings.toLocaleString()],["Condominium developments",data.catalog.published_developments.toLocaleString()],["Active subscriptions",data.subscriptions.active.toLocaleString()],["Confirmed collections",moneyLabel(data.financial.gross_collections_minor)]]:[];
+ return <Box><Stack direction={{xs:"column",sm:"row"}} spacing={2} sx={{mb:3,justifyContent:"space-between"}}><Box><Typography component="h1" variant="h1">Overview</Typography><Typography color="text.secondary">A view of platform activity and items that need attention.</Typography></Box>{canReport&&<Button component={Link} href="/reports" sx={{color:"text.primary"}}>Financial reports</Button>}</Stack>
+ {!ready||query.isLoading&&canReport?<CircularProgress aria-label="Loading overview"/>:!canReport?<Alert severity="info">Reporting data is unavailable for your account. Use the navigation to manage your permitted areas.</Alert>:query.isError?<Alert severity="error" action={<Button onClick={()=>void query.refetch()}>Retry</Button>}>Unable to load platform activity.</Alert>:data&&<><Typography variant="subtitle1" sx={{mb:1}}>Platform snapshot</Typography><Grid container spacing={2} sx={{mb:3}}>{stats.map(([label,value])=><Grid key={label} size={{xs:12,sm:6,lg:2.4}}><Paper variant="outlined" sx={{p:2,height:"100%"}}><Typography variant="body2" color="text.secondary">{label}</Typography><Typography variant="h5" sx={{mt:1,fontVariantNumeric:"tabular-nums"}}>{value}</Typography></Paper></Grid>)}</Grid>
+ <Grid container spacing={2}><Grid size={{xs:12,lg:8}}><Paper variant="outlined" sx={{p:3,height:"100%"}}><Typography variant="h6">New registrations</Typography><Typography variant="body2" color="text.secondary">{data.range.from} to {data.range.to} · {data.users.new_registrations} in this period</Typography>{data.registrations_by_day.length?<BarChart height={260} xAxis={[{scaleType:"band",data:data.registrations_by_day.map(row=>row.day)}]} series={[{data:data.registrations_by_day.map(row=>Number(row.count)),label:"Registrations",color:tokens.colors.accent}]} margin={{left:45,right:15,top:25,bottom:50}}/>:<Typography sx={{py:5}} color="text.secondary">No registrations in this period.</Typography>}</Paper></Grid><Grid size={{xs:12,lg:4}}><Paper variant="outlined" sx={{p:3,height:"100%"}}><Typography variant="h6">Needs your attention</Typography><Stack spacing={2} sx={{mt:2}}>{permissions.includes("catalog.read")&&<Button component={Link} href="/listing-verification" sx={{justifyContent:"space-between",color:"text.primary"}}>Pending listing verification <strong>{data.catalog.pending_listing_verifications}</strong></Button>}{permissions.includes("ingestion.read")&&<Button component={Link} href="/ingestion/failed-jobs" sx={{justifyContent:"space-between",color:"text.primary"}}>Failed ingestion runs <strong>{data.operations.failed_ingestion_runs}</strong></Button>}{!permissions.includes("catalog.read")&&!permissions.includes("ingestion.read")&&<Typography color="text.secondary">No accessible operational queues.</Typography>}</Stack></Paper></Grid></Grid><Typography variant="caption" color="text.secondary" sx={{display:"block",mt:2}}>Reporting data refreshed {new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(data.freshness))}. Collections are confirmed charges for the selected reporting period.</Typography></>}
+ </Box>;
 }

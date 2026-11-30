@@ -6,9 +6,13 @@ import { Button, Input, Select } from "../../components/atoms";
 export function LocationPicker({
   value,
   onChange,
+  cityOnly = false,
+  onQueryChange,
 }: {
   value: string;
   onChange: (value: string) => void;
+  cityOnly?: boolean;
+  onQueryChange?: (query: string) => void;
 }) {
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
@@ -21,7 +25,7 @@ export function LocationPicker({
     return () => clearTimeout(timer);
   }, [q]);
   const options = useApiData<CursorPage<CatalogOption>>(
-    `/catalog/lookups/locations?q=${encodeURIComponent(search)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    `/catalog/lookups/locations?q=${encodeURIComponent(search)}${cityOnly ? "&level=city" : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
   );
   const selected = useApiData<CursorPage<CatalogOption>>(
     value ? `/catalog/lookups/locations?id=${encodeURIComponent(value)}` : null,
@@ -39,8 +43,8 @@ export function LocationPicker({
       <Input
         id="location-search"
         value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="City, municipality or barangay"
+        onChange={(e) => { setQ(e.target.value); onChange(""); onQueryChange?.(e.target.value); }}
+        placeholder={cityOnly ? "City or municipality" : "City, municipality or barangay"}
         autoComplete="off"
       />
       <label htmlFor="location-select">Location</label>

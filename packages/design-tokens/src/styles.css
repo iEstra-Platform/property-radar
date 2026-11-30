@@ -10,6 +10,11 @@
   --color-muted: #68736C;
   --color-border: #E0E5E1;
   --color-danger: #A52A2A;
+  --color-darkBackground: #141C19;
+  --color-darkSurface: #1F2A25;
+  --color-darkText: #F0F5F1;
+  --color-darkMuted: #BCCBC1;
+  --color-darkBorder: #45554B;
   --font-sans: Arial, Helvetica, sans-serif;
   --line-height: 1.6;
   --text-small: 0.875rem;

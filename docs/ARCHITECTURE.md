@@ -86,3 +86,7 @@ The root Compose topology serves local development and integration tests. It is 
 ## Phase 11 frontend boundary
 
 The public homepage search uses `/search` as a validated compatibility redirect into existing URL-backed property or condominium discovery. Homepage feed retrieval remains bounded and cached for five minutes; a failed feed now has an explicit unavailable state. The header reads the existing first-party session endpoint for account links. The Console derives visible grouped navigation from the same server-provided permission list as before; route/API authorization remains independent. The inquiry consent record stores updated iestra wording under a new version without rewriting historical records. No authentication or financial API contract changed.
+
+## Phase 11B refinement
+
+The homepage includes an original generated architectural hero illustration and four search modes. Name search and city selection use existing bounded endpoints; city selections are passed as public identifiers to the relevant property or condo filter. The Console derives commands and favorites from the same permission-filtered route registry used for navigation. Preferences are non-sensitive and scoped by authenticated user. The reporting overview is read only and requires existing `reporting.read`; privileged API enforcement remains unchanged.

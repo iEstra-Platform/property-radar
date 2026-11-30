@@ -2,6 +2,7 @@
 
 use App\Modules\Administration\Presentation\CatalogAdminController as AdminController;
 use App\Modules\Administration\Presentation\CatalogBulkController;
+use App\Modules\Catalog\Presentation\HomeLocationsController;
 use App\Modules\Catalog\Presentation\LookupController;
 use App\Modules\Catalog\Presentation\MediaController;
 use App\Modules\Marketplace\Presentation\PublicMarketplaceController;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('catalog/lookups/{resource}', LookupController::class)->whereIn('resource', ['types', 'sources', 'features', 'locations']);
 Route::get('catalog/settings', fn () => ApiResponse::success(['map' => config('catalog.map')]));
+Route::get('catalog/home-locations', HomeLocationsController::class);
 Route::prefix('properties')->group(function () {
     Route::get('/', [PublicController::class, 'index']);
     Route::get('map', [PublicController::class, 'map']);

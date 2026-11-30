@@ -1,16 +1,18 @@
 import Link from "next/link";
+import Image from "next/image";
 import { HomeSearch } from "../../features/search/home-search";
 import { PropertyCard } from "../organisms/property-card";
 import { moneyLabel } from "@propertyradar/validation";
 import type { PublicDevelopment, PublicListing } from "../../services/public-data";
 
-export function HomeTemplate({ listings, foreclosures, developments, unavailable = false }: { listings: PublicListing[]; foreclosures: PublicListing[]; developments: PublicDevelopment[]; unavailable?: boolean }) {
+export function HomeTemplate({ listings, foreclosures, developments, locations = [], unavailable = false }: { listings: PublicListing[]; foreclosures: PublicListing[]; developments: PublicDevelopment[]; locations?: {id:string;name:string}[]; unavailable?: boolean }) {
   return <>
     <section className="hero home-hero">
-      <div className="home-hero-copy"><p className="home-coverage">Property discovery · Cebu</p><h1>Find property.<br />See the bigger picture.</h1><p className="lead">Explore properties, new developments and opportunities across Cebu.</p></div>
-      <div className="home-hero-note"><p>Real estate, in perspective.</p><span>Discover listings alongside their sources and last checked dates.</span></div>
+      <Image src="/images/hero/iestra-home-hero.webp" alt="" fill priority sizes="100vw" className="home-hero-image" />
+      <div className="home-hero-copy"><p className="home-coverage">Real estate, in perspective.</p><h1>Find property. See the bigger picture.</h1><p className="lead">Explore properties, new developments and investment opportunities across Cebu.</p></div>
       <HomeSearch />
     </section>
+    {locations.length > 0 && <section className="home-locations" aria-labelledby="home-locations-heading"><h2 id="home-locations-heading">Explore Cebu by location</h2><div>{locations.map(location => <Link key={location.id} href={`/properties?location=${encodeURIComponent(location.id)}`}>{location.name}</Link>)}</div></section>}
     {unavailable && <p className="home-feed-notice" role="status">Some listings could not be loaded. You can still explore the discovery pages below.</p>}
     {listings.length > 0 && <section className="home-data-section" aria-labelledby="recent-listings-heading"><div className="section-heading"><h2 id="recent-listings-heading">Recently checked listings</h2><Link href="/properties">Browse properties</Link></div><div className="property-results">{listings.slice(0,6).map(item => <PropertyCard key={item.id} property={{href:`/properties/${item.slug}`,title:item.title,location:[item.barangay,item.city].filter(Boolean).join(", ") || "Location not specified",priceLabel:moneyLabel(item.asking_price_minor),facts:item.property_type,source:item.source,checked:item.last_checked_at ? new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeZone:"Asia/Manila"}).format(new Date(item.last_checked_at)) : "unknown",status:item.transaction_type,image:item.thumbnail_url ? {src:item.thumbnail_url,alt:""} : undefined}} />)}</div></section>}
     {foreclosures.length > 0 && <section className="home-data-section" aria-labelledby="foreclosure-heading"><div className="section-heading"><h2 id="foreclosure-heading">Foreclosure listings</h2><Link href="/properties/foreclosed">View foreclosures</Link></div><div className="property-results">{foreclosures.slice(0,4).map(item => <PropertyCard key={item.id} property={{href:`/properties/${item.slug}`,title:item.title,location:[item.barangay,item.city].filter(Boolean).join(", ") || "Location not specified",priceLabel:moneyLabel(item.asking_price_minor),facts:item.property_type,source:item.source,checked:item.last_checked_at ? new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeZone:"Asia/Manila"}).format(new Date(item.last_checked_at)) : "unknown",status:item.transaction_type,image:item.thumbnail_url ? {src:item.thumbnail_url,alt:""} : undefined}} />)}</div></section>}

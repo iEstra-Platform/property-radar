@@ -72,7 +72,7 @@ export function ServerGrid<T extends GridValidRowModel>({
     <Box>
       {query.isError && <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void query.refetch()}>Retry</Button>}>Unable to load records.</Alert>}
       <Stack direction="row" sx={{ justifyContent: "flex-end", mb: 1 }}><Button size="small" onClick={() => void query.refetch()} disabled={query.isFetching}>Refresh</Button></Stack>
-      <Box sx={{ height: 520, width: "100%" }}>
+      <Box sx={{ height: "clamp(420px, 65vh, 760px)", width: "100%" }}>
         <DataGrid
           rows={query.data?.rows ?? []}
           checkboxSelection={!!onSelect}

@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 
+test("public and administration favicons resolve to the approved image", async ({ request }) => {
+  for (const origin of ["http://127.0.0.1:3100", "http://127.0.0.1:3101"]) {
+    const response = await request.get(`${origin}/favicon.ico`);
+    expect(response.ok()).toBeTruthy();
+    expect(response.headers()["content-type"]).toContain("image/png");
+  }
+});
+
 test("public discovery navigation and search preserve product intent", async ({
   page,
 }) => {
@@ -7,10 +15,10 @@ test("public discovery navigation and search preserve product intent", async ({
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Find property.See the bigger picture.",
+    "Find property. See the bigger picture.",
   );
   await page.getByLabel("Property or project name").fill("Cebu");
-  await page.getByLabel("I’m looking to").selectOption("condos");
+  await page.getByLabel("New developments", { exact: true }).check();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/\/condos\?q=Cebu/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -32,9 +40,9 @@ test("invalid search is handled safely", async ({ page }) => {
 });
 
 test("homepage modes reach real discovery routes and mobile navigation closes with Escape", async ({ page }) => {
-  for (const [mode, route] of [["buy", "/properties/for-sale"], ["rent", "/properties/for-rent"], ["foreclosed", "/properties/foreclosed"]]) {
+  for (const [mode, route] of [["Buy", "/properties/for-sale"], ["Rent", "/properties/for-rent"], ["Foreclosures", "/properties/foreclosed"]]) {
     await page.goto("/");
-    await page.getByLabel("I’m looking to").selectOption(mode!);
+    await page.getByLabel(mode!, { exact: true }).check();
     await page.getByLabel("Property or project name").fill("Cebu");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe(route);
@@ -55,6 +63,38 @@ test("homepage modes reach real discovery routes and mobile navigation closes wi
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Property filters" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Filters" })).toBeFocused();
+});
+
+test("homepage location selection uses the existing city identifier", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Find a location").fill("Browser fixture city");
+  await page.getByRole("button", {name:"Search",exact:true}).click();
+  await expect(page.getByRole("alert").filter({hasText:"Select a matching city"})).toBeVisible();
+  await expect(page.getByRole("option", {name:/Browser fixture city/})).toBeAttached();
+  const city=await page.getByRole("option", {name:/Browser fixture city/}).getAttribute("value");
+  await page.getByLabel("Location", {exact:true}).selectOption(city!);
+  await page.getByRole("button", {name:"Search",exact:true}).click();
+  await expect.poll(()=>new URL(page.url()).searchParams.get("location")).toBe(city);
+  await expect(page.getByRole("link", {name:"Browser fixture listing"})).toBeVisible();
+  await page.goto("/");
+  await page.getByLabel("New developments", {exact:true}).check();
+  await page.getByLabel("Find a location").fill("Browser fixture city");
+  await expect(page.getByRole("option", {name:/Browser fixture city/})).toBeAttached();
+  await page.getByLabel("Location", {exact:true}).selectOption(city!);
+  await page.getByRole("button", {name:"Search",exact:true}).click();
+  await expect.poll(()=>new URL(page.url()).searchParams.get("city")).toBe(city);
+});
+
+test("homepage geography shortcuts open the selected location", async ({page}) => {
+  await page.goto("/");
+  const shortcut = page.getByRole("link", {name:"Liloan", exact:true});
+  await expect(shortcut).toBeVisible();
+  const href = await shortcut.getAttribute("href");
+  const id = new URL(href!, "http://localhost").searchParams.get("location");
+  expect(id).toMatch(/^[0-9a-hjkmnp-tv-z]{26}$/i);
+  await shortcut.click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("location")).toBe(id);
+  await expect(page.getByRole("heading", {level:1})).toBeVisible();
 });
 
 test("captures representative redesigned public pages", async ({ page }) => {

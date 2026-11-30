@@ -153,6 +153,25 @@ test.describe.serial("identity and administration", () => {
     await page
       .getByRole("button", { name: "Continue to administration" })
       .click();
+    await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await expect(page.getByRole("dialog", { name: "Quick actions" })).toBeVisible();
+    await page.getByLabel("Search quick actions").fill("payment transactions");
+    await expect(page.getByRole("dialog").getByText("Payment transactions", {exact:true})).toBeVisible();
+    await page.screenshot({ path: "artifacts/phase11b/after-admin-command.png" });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", {name:/Quick actions/}).click();
+    await page.getByLabel("Search quick actions").fill("add page to favorites");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Favorites", {exact:true})).toBeVisible();
+    await page.keyboard.press("Meta+k");
+    await page.getByLabel("Search quick actions").fill("dark appearance");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", {name:/Quick actions/})).toHaveCSS("color", "rgb(240, 245, 241)");
+    await page.screenshot({ path: "artifacts/phase11b/after-admin-dark.png" });
+    await page.getByRole("button", {name:/Quick actions/}).click();
+    await page.getByLabel("Search quick actions").fill("light appearance");
+    await page.keyboard.press("Enter");
     await page.screenshot({ path: "artifacts/phase11/after-desktop-admin-overview.png", fullPage: true });
     for (const [path, title] of [
       ["users", "Users"],
@@ -230,6 +249,7 @@ test.describe.serial("identity and administration", () => {
     await expect(
       page.getByRole("row").filter({ hasText: organizationName }),
     ).toContainText("approved");
+    await page.getByRole("button", { name: "Security", exact: true }).click();
     await page
       .getByRole("navigation", { name: "Administration navigation" })
       .getByRole("link", { name: "Audit logs", exact: true })

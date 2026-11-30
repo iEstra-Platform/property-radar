@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { api, errorMessage } from "@propertyradar/api-client";
 import { useApiData } from "@propertyradar/api-client/react";
 import type { CursorPage } from "@propertyradar/shared-types";
@@ -38,13 +38,15 @@ function useOptions(resource: string, search: string) {
   return useApiData<{data: Option[]}>(url);
 }
 function FilterLookup({label,resource,value,onChange}:{label:string;resource:string;value:string;onChange:(id:string,name:string)=>void}) {
+  const inputId=useId();
   const [term,setTerm]=useState("");
   const [open,setOpen]=useState(false);
   const result=useOptions(resource,term);
+  const selectedCity=useApiData<CursorPage<Option>>(resource==="cities"&&value?`/catalog/lookups/locations?id=${encodeURIComponent(value)}`:null);
   const options=result.data?.data??[];
   return <div className="condo-filter-lookup">
-    <label>{label}</label><Input value={term} onFocus={()=>setOpen(true)} onChange={e=>{setTerm(e.target.value);setOpen(true);if(!e.target.value)onChange("","");}} placeholder={`Search ${label.toLowerCase()}`} />
-    {value&&<p className="condo-selected">Selected: {options.find(x=>x.id===value)?.name??term} <button type="button" onClick={()=>{onChange("","");setTerm("");}}>Clear</button></p>}
+    <label htmlFor={inputId}>{label}</label><Input id={inputId} value={term} onFocus={()=>setOpen(true)} onChange={e=>{setTerm(e.target.value);setOpen(true);if(!e.target.value)onChange("","");}} placeholder={`Search ${label.toLowerCase()}`} />
+    {value&&<p className="condo-selected">Selected: {options.find(x=>x.id===value)?.name??selectedCity.data?.data[0]?.name??(term||"Loading selection…")} <button type="button" onClick={()=>{onChange("","");setTerm("");}}>Clear</button></p>}
     {open&&options.length>0&&<ul className="condo-suggestions">{options.map(option=><li key={option.id}><button type="button" onClick={()=>{onChange(option.id,option.name);setTerm(option.name);setOpen(false);}}>{option.name}{option.development?` · ${option.development}`:""}</button></li>)}</ul>}
   </div>;
 }

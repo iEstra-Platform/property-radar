@@ -8,12 +8,15 @@ export default async function Search({
 }) {
   const params = await searchParams;
   const mode = params.mode;
+  const location = typeof params.location === "string" ? params.location : "";
+  const validLocation = (params.location === undefined || typeof params.location === "string") && (location === "" || /^[0-9a-hjkmnp-tv-z]{26}$/i.test(location));
   if (typeof mode === "string" && ["buy", "rent", "condos", "foreclosed"].includes(mode)) {
     const query = discoverySchema.safeParse({ q: params.q });
-    if (query.success) {
+    if (query.success && validLocation) {
       const destination = { buy: "/properties/for-sale", rent: "/properties/for-rent", condos: "/condos", foreclosed: "/properties/foreclosed" }[mode]!;
       const search = new URLSearchParams();
       if (query.data.q) search.set("q", query.data.q);
+      if (location) search.set(mode === "condos" ? "city" : "location", location);
       redirect(`${destination}${search.size ? `?${search}` : ""}`);
     }
   }

@@ -27,3 +27,5 @@ Local checks: token generation and final `pnpm check` passed drift check, ESLint
 No like-for-like before/after LCP, CLS, Lighthouse, bundle, or request-count measurements have been captured. The five-minute homepage revalidation and bounded query limits are unchanged; session-aware navigation adds an auth-state request. Performance, contrast and responsive acceptance remain open.
 
 Outstanding beyond the checklist: complete the property and condominium detail, comparison and map interactions and design review; selection synchronization, dashboard and all shared component and finance displays; all specified viewport and screenshot cases; error/loading/empty, SEO and email branding audits; approved social/icon assets; accessibility and performance measurement. Earlier phase acceptance gaps remain unchanged. Do not mark Phase 11 complete or infer readiness for Phase 12 from these changes.
+
+Phase 11B subsequently adds a real city selector and visual refinements. See `PHASE_11B_REVIEW.md` and `PERFORMANCE.md` for current evidence, limitations, and remaining work; the earlier observations above describe the Phase 11 baseline.

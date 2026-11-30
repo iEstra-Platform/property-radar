@@ -11,6 +11,38 @@
     }
   ],
   "paths": {
+    "/catalog/home-locations": {
+      "get": {
+        "summary": "Configured homepage locations backed by existing geography",
+        "description": "Returns at most 20 cities linked to the configured province. An empty array means no matching geography records are available.",
+        "responses": {
+          "200": {
+            "description": "Public city identifiers and names",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "maxItems": 20,
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "name"],
+                        "properties": {
+                          "id": {"type": "string"},
+                          "name": {"type": "string"}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/billing/plans": {
       "get": {
         "operationId": "list_billing_plans",

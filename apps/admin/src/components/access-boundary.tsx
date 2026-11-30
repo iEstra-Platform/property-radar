@@ -76,7 +76,7 @@ export function AccessBoundary({ children }: { children: ReactNode }) {
       </Alert>
     );
   return (
-    <AdminShell permissions={state.session.user.permissions}>
+    <AdminShell key={state.session.user.id} user={state.session.user} permissions={state.session.user.permissions}>
       {children}
     </AdminShell>
   );

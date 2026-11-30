@@ -99,6 +99,19 @@ class CatalogTest extends TestCase
         $this->postJson('/api/v1/admin/catalog/properties', $this->propertyInput())->assertForbidden();
     }
 
+    public function test_home_locations_only_include_configured_cities_in_the_configured_province(): void
+    {
+        config(['catalog.home_locations' => ['province' => 'Fixture province', 'cities' => ['Fixture municipality']]]);
+        $region = app(Places::class)->save($this->owner, ['name' => 'Another fixture region', 'level' => 'region', 'reason' => 'Test geography']);
+        $province = app(Places::class)->save($this->owner, ['name' => 'Fixture province', 'level' => 'province', 'parent_id' => $region, 'reason' => 'Test geography']);
+        $other = app(Places::class)->save($this->owner, ['name' => 'Other province', 'level' => 'province', 'parent_id' => $region, 'reason' => 'Test geography']);
+        $expected = app(Places::class)->save($this->owner, ['name' => 'Fixture municipality', 'level' => 'city', 'parent_id' => $province, 'reason' => 'Test geography']);
+        app(Places::class)->save($this->owner, ['name' => 'Fixture municipality', 'level' => 'city', 'parent_id' => $other, 'reason' => 'Test geography']);
+        app(Places::class)->save($this->owner, ['name' => 'Unconfigured municipality', 'level' => 'city', 'parent_id' => $province, 'reason' => 'Test geography']);
+
+        $this->getJson('/api/v1/catalog/home-locations')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $expected)->assertJsonPath('data.0.name', 'Fixture municipality');
+    }
+
     public function test_physical_properties_are_shared_and_duplicate_advertisements_are_rejected(): void
     {
         $property = $this->property();

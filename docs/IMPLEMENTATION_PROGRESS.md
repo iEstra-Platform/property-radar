@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Phase 11B — visual and workspace refinement in progress
+
+Implemented an original generated promotional hero illustration, segmented search modes, and genuine city lookup/selection using existing bounded geography endpoints and public IDs. The Console now has user-scoped non-sensitive favorites/recent/group/theme preferences, permission-filtered quick actions with keyboard controls, an account menu, a reporting-permission-gated overview, and viewport-aware server grids. The subsequent bounded home-locations endpoint uses existing geography tables; no database schema was introduced. See `PHASE_11B_REVIEW.md` and ADR 0014.
+
+Configured Cebu shortcuts now appear only for existing city records linked to the configured province and use their real public IDs. Cities without that province relationship are omitted until their geography is verified. Acceptance is incomplete: complete Cebu shortcut coverage, comprehensive detail/map/comparison/account/pricing refinement, full accessible contrast and screen-reader testing, six-viewport screenshot review, Lighthouse and production-like performance measurements, and original Phase 11 logo variants and other gaps remain. The requested reference screenshots were subsequently supplied and reviewed. Limited local before/after measurements, including a cold-load layout shift requiring investigation, are documented in `PERFORMANCE.md`. The reporting overview still runs aggregate queries on uncached requests and needs representative-volume analysis. Phase 12 has not begun.
+
 ## Phase 11 — iestra branding and interface redesign in progress
 
 The owner confirmed `packages/design-tokens/assets/brand/iestra-logo.png` as the approved horizontal logo. Both application shells use this single asset. Public titles, navigation, pages and local mail sender display name use iestra. The original internal identifiers and URL routes remain. The inquiry consent copy uses a distinct version while preserving historical records. See `BRAND_GUIDELINES.md`, `PHASE_11_DESIGN_REVIEW.md`, and ADR 0013.

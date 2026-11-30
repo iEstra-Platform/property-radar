@@ -36,6 +36,12 @@ DB::transaction(function () {
     $type = DB::table('property_types')->where('key', 'house-and-lot')->value('id');
     $regionId = DB::table('geography_regions')->where('name', 'Browser fixture region')->value('id')
         ?? DB::table('geography_regions')->insertGetId(['name' => 'Browser fixture region']);
+    // A geography shortcut fixture; this isolated record is not production geography.
+    $provinceId = DB::table('geography_provinces')->where('name', 'Cebu')->where('region_id', $regionId)->value('id')
+        ?? DB::table('geography_provinces')->insertGetId(['region_id' => $regionId, 'name' => 'Cebu']);
+    if (! DB::table('geography_cities')->where('name', 'Liloan')->where('province_id', $provinceId)->exists()) {
+        DB::table('geography_cities')->insert(['region_id' => $regionId, 'province_id' => $provinceId, 'name' => 'Liloan']);
+    }
     $cityId = DB::table('geography_cities')->where('name', 'Browser fixture city')->value('id')
         ?? DB::table('geography_cities')->insertGetId(['region_id' => $regionId, 'name' => 'Browser fixture city']);
     $sourceId = DB::table('property_sources')->where('name', 'Browser fixture source')->value('id')
