@@ -15,7 +15,7 @@ export interface PropertyCardData {
 export function PropertyCard({ property }: { property: PropertyCardData }) {
   return (
     <article className="property-card">
-      {property.image && (
+      {property.image ? (
         <Image
           src={property.image.src}
           alt={property.image.alt}
@@ -24,7 +24,7 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
           sizes="(max-width: 680px) 100vw, (max-width: 1100px) 50vw, 33vw"
           loading="lazy"
         />
-      )}
+      ) : <div className="property-image-empty">Image unavailable</div>}
       <div>
         <h3>
           <Link href={property.href}>{property.title}</Link>

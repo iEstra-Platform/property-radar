@@ -26,6 +26,7 @@ const theme = createTheme({
   shape: { borderRadius: tokens.radius.control },
   components: {
     MuiButton: { defaultProps: { disableElevation: true } },
+    MuiInputLabel: { defaultProps: { shrink: true } },
     MuiDataGrid: { defaultProps: { density: "compact" } },
   },
 });

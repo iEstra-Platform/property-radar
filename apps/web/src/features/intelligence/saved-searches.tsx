@@ -56,7 +56,7 @@ export function SavedSearches() {
       {feedback && <p role="status">{feedback}</p>}
       <form className="form-grid" onSubmit={create}>
         <label>Search name<input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} /></label>
-        <label>Application<select value={application} onChange={(event) => setApplication(event.target.value as "property" | "condo")}><option value="property">PropertyRadar</option><option value="condo">CondoRadar</option></select></label>
+        <label>Application<select value={application} onChange={(event) => setApplication(event.target.value as "property" | "condo")}><option value="property">iestra Properties</option><option value="condo">iestra Condos</option></select></label>
         <label>Maximum asking price (PHP)<input inputMode="decimal" type="number" min="0" step="0.01" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} /></label>
         <label>Alert frequency<select value={frequency} onChange={(event) => setFrequency(event.target.value as SavedSearch["alert_frequency"])}><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="off">Off</option></select></label>
         <Button disabled={busy}>{busy ? "Saving…" : "Save search"}</Button>
@@ -66,7 +66,7 @@ export function SavedSearches() {
         {data.data?.data.map((search) => (
           <li key={search.id}>
             <h2>{search.name}</h2>
-            <p>{search.application === "condo" ? "CondoRadar" : "PropertyRadar"} · {search.alert_frequency === "off" ? "Alerts off" : `${search.alert_frequency} alerts`}</p>
+            <p>{search.application === "condo" ? "iestra Condos" : "iestra Properties"} · {search.alert_frequency === "off" ? "Alerts off" : `${search.alert_frequency} alerts`}</p>
             <pre>{JSON.stringify(search.filters, null, 2)}</pre>
             <Button onClick={async () => {
               try {

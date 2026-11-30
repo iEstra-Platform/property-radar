@@ -14,9 +14,9 @@ use Illuminate\Validation\Rule;
 
 final class PublicMarketplaceController
 {
-    private const CONSENT_VERSION = '2026-12-01';
+    private const CONSENT_VERSION = '2026-12-01-iestra';
 
-    private const INQUIRY_CONSENT = 'I agree that PropertyRadar PH may share my account name, email address, and inquiry with the organization responsible for this listing so it can respond.';
+    private const INQUIRY_CONSENT = 'I agree that iestra may share my account name, email address, and inquiry with the organization responsible for this listing so it can respond.';
 
     public function __construct(private SecurityAudit $audit) {}
 

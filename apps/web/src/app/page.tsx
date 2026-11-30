@@ -3,10 +3,10 @@ import { getPublicData, type PublicDevelopment, type PublicListing } from "../se
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "PropertyRadar PH | Properties and condominium developments",
+  title: "Properties and condominium developments",
   description: "Explore verified property listings and sourced condominium development information in the Philippines, starting with Cebu.",
   alternates: { canonical: "/" },
-  openGraph: { title: "PropertyRadar PH", description: "Property listings and condominium development information, starting with Cebu.", url: "/", type: "website" },
+  openGraph: { title: "iestra", description: "Property listings and condominium development information, starting with Cebu.", url: "/", type: "website" },
 };
 
 export default async function Home() {
@@ -15,5 +15,5 @@ export default async function Home() {
     getPublicData<PublicListing>("/properties?foreclosed=1&per_page=4"),
     getPublicData<PublicDevelopment>("/condos?per_page=6"),
   ]);
-  return <HomeTemplate listings={listings.data} foreclosures={foreclosures.data} developments={developments.data.filter((item) => item.last_verified_at)} />;
+  return <HomeTemplate listings={listings.data} foreclosures={foreclosures.data} developments={developments.data.filter((item) => item.last_verified_at)} unavailable={Boolean(listings.unavailable || foreclosures.unavailable || developments.unavailable)} />;
 }

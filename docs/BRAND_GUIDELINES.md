@@ -1,0 +1,19 @@
+# iestra brand guidelines
+
+The official name is **iestra**, styled in lowercase. The primary tagline is “Real estate, in perspective.” Public product names are iestra Properties, iestra Condos, iestra Deals, iestra Insights, iestra Tools, iestra Partners, iestra Console and iestra Pro. Existing internal namespaces, routes, database names and package names remain unchanged.
+
+## Asset inventory
+
+| Asset | Source and permission | Intended use | Attribution |
+| --- | --- | --- | --- |
+| `packages/design-tokens/assets/brand/iestra-logo.png` | Project owner confirmed this file as the approved iestra logo during Phase 11. | Horizontal logo on light backgrounds in the public header and Console. | None specified by the owner. |
+
+Preserve the supplied file's aspect ratio, colors, typography and proportions. It is the single authoritative source imported by both applications. No owner-approved icon-only, favicon, dark-background or social-sharing adaptation has been identified; those uses require approved assets or approval of an adaptation. Do not create a replacement. No property or architecture photographs are bundled by this change; use only authorized listing-specific media or a neutral unavailable state.
+
+## Design language
+
+The canonical palette is in `packages/design-tokens/src/tokens.json`: forest green `#173D35`, secondary `#526A60`, accent `#338B75`, sage `#8FC4AA`, background `#F7F8F6`, white surface, text `#202722`, muted text `#68736C`, and border `#E0E5E1`. Use primary rather than the accent for small white-on-green text; verify contrast on each new combination.
+
+Use the current Arial/Helvetica system sans-serif stack as a technically justified fallback: it avoids network font loading and bundled font licensing. Availability and license terms depend on the user's operating system. No Inter font file is distributed in this repository. Shared tokens govern spacing, type sizes, focus, borders and control radii. Follow restrained, information-first layouts, source attribution and clear unknown states. All user-facing photos require documented permission and must not imply that unrelated images depict a listing.
+
+Public navigation links to existing property, condominium, foreclosure, market and calculator routes, with saved items and account actions in the account menu. The Console groups actual routes by domain and filters them by reported permissions; server authorization remains authoritative.

@@ -153,6 +153,7 @@ test.describe.serial("identity and administration", () => {
     await page
       .getByRole("button", { name: "Continue to administration" })
       .click();
+    await page.screenshot({ path: "artifacts/phase11/after-desktop-admin-overview.png", fullPage: true });
     for (const [path, title] of [
       ["users", "Users"],
       ["administrators", "Administrators"],
@@ -175,7 +176,9 @@ test.describe.serial("identity and administration", () => {
         page.getByRole("heading", { level: 1, name: title! }),
       ).toBeVisible();
       await expect(page.getByRole("grid")).toBeVisible();
+      if (path === "users") await page.screenshot({ path: "artifacts/phase11/after-desktop-admin-users.png", fullPage: true });
     }
+    await page.getByRole("button", { name: "Identity and access" }).click();
     await page
       .getByRole("navigation", { name: "Administration navigation" })
       .getByRole("link", { name: "Users", exact: true })

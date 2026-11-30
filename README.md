@@ -67,3 +67,5 @@ Account deletion submits a persisted request for privacy review; automated irrev
 ### Ingestion operations
 
 Phase 05 adds `/ingestion/sources`, schedules, runs, failed jobs, raw records, extraction/verification, duplicate/conflict, AI usage/budget and source-health administration. New sources are disabled. Before enabling any feed, verify written permission for commercial reuse and record its exact allowed data scope, rate terms and evidence URL. Start only with the reviewed REST/CSV adapters; other parsers are not yet connected to Laravel collection. Never configure authentication bypasses, CAPTCHA or paywall handling. Raw evidence has no automated retention job yet, and no AI provider is enabled. See [API](docs/API.md), [security](docs/SECURITY.md), [performance](docs/PERFORMANCE.md) and [ADR 0007](docs/adr/0007-authorized-ingestion.md).
+
+The Phase 11 redesign is in progress. See [brand guidelines](docs/BRAND_GUIDELINES.md) and the [design review](docs/PHASE_11_DESIGN_REVIEW.md); visual, accessibility, performance and full-route acceptance remain incomplete.

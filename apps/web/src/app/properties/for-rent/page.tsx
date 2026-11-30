@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Discovery } from "../../../features/property-radar/discovery";
-export const metadata = { title: "Properties for rent | PropertyRadar PH" };
+export const metadata = { title: "Properties for rent | iestra" };
 export default function Page() {
   return (
     <Suspense fallback={<p role="status">Loading properties…</p>}>

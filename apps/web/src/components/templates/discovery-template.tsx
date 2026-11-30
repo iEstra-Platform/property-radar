@@ -14,7 +14,7 @@ export function DiscoveryTemplate({
     <section className="discovery-page">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: title }]} />
       <p className="eyebrow">
-        {application === "property-radar" ? "PROPERTYRADAR" : "CONDORADAR"}
+        {application === "property-radar" ? "IESTRA PROPERTIES" : "IESTRA CONDOS"}
       </p>
       <h1>{title}</h1>
       <DiscoveryForm application={application} query={query} />

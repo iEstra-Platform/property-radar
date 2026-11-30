@@ -49,5 +49,6 @@ describe("public foundations", () => {
     );
     expect(screen.getByRole("link")).toHaveAttribute("href", "/fixture");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("Image unavailable")).toBeInTheDocument();
   });
 });

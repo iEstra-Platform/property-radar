@@ -5,12 +5,12 @@ import "../styles/globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:8080"),
   title: {
-    default: "PropertyRadar PH | Property intelligence, starting in Cebu",
-    template: "%s | PropertyRadar PH",
+    default: "iestra | Real estate, in perspective.",
+    template: "%s | iestra",
   },
   description:
     "Explore Philippine properties and condominium developments. Coverage starts in Cebu.",
-  openGraph: { siteName: "PropertyRadar PH", locale: "en_PH", type: "website" },
+  openGraph: { siteName: "iestra", locale: "en_PH", type: "website" },
 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

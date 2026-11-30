@@ -343,7 +343,7 @@ function PropertyContent({
             }}>
               <label htmlFor="listing-inquiry-message">Your message</label>
               <textarea id="listing-inquiry-message" className="control" required minLength={10} maxLength={3000} value={inquiryText} onChange={(event) => setInquiryText(event.target.value)} />
-              <label className="inquiry-consent"><Checkbox checked={inquiryConsent} onChange={(event) => setInquiryConsent(event.target.checked)} required /><span>I consent to share my account name, email address, and message with this listing organization for a response. This information will not be shared with other organizations.</span></label>
+              <label className="inquiry-consent"><Checkbox checked={inquiryConsent} onChange={(event) => setInquiryConsent(event.target.checked)} required /><span>I agree that iestra may share my account name, email address, and inquiry with the organization responsible for this listing so it can respond.</span></label>
               <Button type="submit" disabled={busy || !inquiryConsent}>Send inquiry</Button>
             </form> : <p><Link href={`/login?returnTo=${encodeURIComponent(`/properties/${p.slug}?listing=${p.id}`)}`}>Sign in with a verified email</Link> to contact this listing organization.</p>}
           </section>}

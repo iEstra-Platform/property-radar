@@ -18,6 +18,7 @@ export function Dialog({
       <Primitive.Portal>
         <Primitive.Overlay className="dialog-overlay" />
         <Primitive.Content className="dialog-content">
+          <Primitive.Close className="dialog-close" aria-label="Close dialog">×</Primitive.Close>
           <Primitive.Title>{title}</Primitive.Title>
           <Primitive.Description>{description}</Primitive.Description>
           {children}

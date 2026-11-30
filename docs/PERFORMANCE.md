@@ -63,3 +63,7 @@ Homepage data uses three bounded public reads (six current listings, four forecl
 ## Phase 10 performance verification status
 
 `tests/load/public-discovery.js` provides a modest k6 regression workload for bounded PropertyRadar, CondoRadar, developer, and comparable feeds. It is not a capacity test. No requested-scale synthetic dataset has been generated, and no concurrent p50/p95/p99, database CPU/connection, memory, queue latency, cache-hit, or frontend Lighthouse measurements are available. The only representative query plans currently recorded are the isolated identity and PropertyRadar plans above; CondoRadar, intelligence, reporting, billing, ingestion, and watchlist plan reviews remain open. See `docs/PHASE_10_OPERATIONS.md` for reproducible test setup, cache boundaries, and evidence requirements.
+
+## Phase 11 measurement status
+
+The homepage continues to request only 6 property, 4 foreclosure and 6 condominium rows, with a five-minute revalidation window; no query or pagination change was introduced. The client header adds a first-party session-state request; its effect on initial page load and repeated account-page requests requires measurement. Local before/after Lighthouse, Core Web Vitals, bundle-size and representative-fixture measurements have not been completed, so the Phase 11 performance targets are not yet accepted. Screenshots are lab artifacts, not performance evidence.

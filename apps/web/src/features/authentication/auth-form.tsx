@@ -92,7 +92,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }
   return (
     <section className="account-panel">
-      <p className="eyebrow">YOUR PROPERTYRADAR ACCOUNT</p>
+      <p className="eyebrow">YOUR IESTRA ACCOUNT</p>
       <h1>{labels[mode]}</h1>
       {mode === "forgot-password" && (
         <p>Enter your email address to request a reset link.</p>

@@ -7,6 +7,9 @@ import { api, errorMessage } from "@propertyradar/api-client";
 import { useApiData } from "@propertyradar/api-client/react";
 import type { CursorPage } from "@propertyradar/shared-types";
 import { Button, Input } from "../../components/atoms";
+import { moneyLabel, minorToPeso, pesoToMinor } from "@propertyradar/validation";
+import { Dialog } from "../../components/molecules/dialog";
+import { useMobileFilters } from "../../hooks/use-mobile-filters";
 
 type Development = {
   id: string; name: string; slug: string; status: string; developer: string;
@@ -24,7 +27,12 @@ const sections = [
   ["/condos/newly-completed", "Newly completed", "completed"], ["/condos/ready-for-occupancy", "Ready for occupancy", "ready_for_occupancy"],
   ["/condos/turnover", "Turnover", "turnover_ongoing"],
 ] as const;
-const money = (minor: number | null | undefined) => minor == null ? "Price not disclosed" : new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 }).format(minor / 100);
+const money = (minor: number | null | undefined) => minor == null ? "Price not disclosed" : moneyLabel(minor);
+function MoneyFilter({label,value,onChange}:{label:string;value:string;onChange:(value:string)=>void}) {
+  const [input,setInput]=useState(() => value ? minorToPeso(value) : "");
+  const [error,setError]=useState("");
+  return <label>{label}<Input type="text" inputMode="decimal" value={input} onChange={event=>{const next=event.target.value;setInput(next);try{const minor=pesoToMinor(next);setError("");onChange(minor===null?"":String(minor));}catch{setError("Enter a valid amount with up to two decimal places.");}}} aria-invalid={!!error}/>{error&&<span role="alert">{error}</span>}</label>;
+}
 function useOptions(resource: string, search: string) {
   const url = search.trim().length > 1 ? `/condos/lookups/${resource}?q=${encodeURIComponent(search.trim())}` : null;
   return useApiData<{data: Option[]}>(url);
@@ -41,7 +49,7 @@ function FilterLookup({label,resource,value,onChange}:{label:string;resource:str
   </div>;
 }
 export function CondoDiscovery({title,status}:{title:string;status?:string}) {
-  const path=usePathname(); const router=useRouter(); const params=useSearchParams();
+  const path=usePathname(); const router=useRouter(); const params=useSearchParams(); const mobileFilters=useMobileFilters();
   const [values,setValues]=useState<Record<string,string>>({q:params.get("q")??"",developer:params.get("developer")??"",city:params.get("city")??"",unit_type:params.get("unit_type")??"",min_price:params.get("min_price")??"",max_price:params.get("max_price")??"",max_monthly_equity:params.get("max_monthly_equity")??"",turnover_from:params.get("turnover_from")??"",turnover_to:params.get("turnover_to")??"",sort:params.get("sort")??"newest"});
   const [debounced,setDebounced]=useState(values); const [cursorState,setCursorState]=useState({key:"",value:""}); const [selected,setSelected]=useState<string[]>([]); const [notice,setNotice]=useState(""); const [pending,setPending]=useState(false);
   useEffect(()=>{const timer=setTimeout(()=>setDebounced(values),300);return()=>clearTimeout(timer);},[values]);
@@ -52,21 +60,22 @@ export function CondoDiscovery({title,status}:{title:string;status?:string}) {
   const rows=result.data?.data??[];
   function update(key:string,value:string){setValues(old=>({...old,[key]:value}));}
   async function save(id:string){setPending(true);setNotice("");try{await api(`/condos/${id}/save`,{method:"POST",body:"{}"});setNotice("Development saved to your account.");}catch(e){setNotice(errorMessage(e));}finally{setPending(false);}}
-  return <section className="condo-discovery">
-    <div className="condo-heading"><div><p className="eyebrow">CONDORADAR</p><h1>{title}</h1><p>Compare published project information, verified offer ranges and construction updates with their sources.</p></div><Link href={`/condos/compare${selected.length?`?ids=${selected.join(",")}`:""}`}>Compare developments ({selected.length}/4)</Link></div>
-    <nav className="condo-categories" aria-label="Development lifecycle">{sections.map(([href,label])=><Link key={href} href={href} aria-current={path===href?"page":undefined}>{label}</Link>)}</nav>
-    <div className="condo-layout"><aside className="condo-filters" aria-label="Development filters">
+  const filterForm = <div className="condo-filters">
       <label htmlFor="condo-query">Search developments</label><Input id="condo-query" value={values.q} onChange={e=>update("q",e.target.value)} placeholder="Project name" maxLength={120}/>
       <FilterLookup label="Developer" resource="developers" value={values.developer??""} onChange={id=>update("developer",id)}/>
       <FilterLookup label="City or municipality" resource="cities" value={values.city??""} onChange={id=>update("city",id)}/>
       <FilterLookup label="Unit type" resource="unit-types" value={values.unit_type??""} onChange={id=>update("unit_type",id)}/>
-      <label>Minimum price (₱)</label><Input inputMode="numeric" value={values.min_price?String(Number(values.min_price)/100):""} onChange={e=>{const v=e.target.value;update("min_price",v?String(Math.round(Number(v)*100)):"");}} />
-      <label>Maximum price (₱)</label><Input inputMode="numeric" value={values.max_price?String(Number(values.max_price)/100):""} onChange={e=>{const v=e.target.value;update("max_price",v?String(Math.round(Number(v)*100)):"");}} />
-      <label>Maximum monthly equity (₱)</label><Input inputMode="numeric" value={values.max_monthly_equity?String(Number(values.max_monthly_equity)/100):""} onChange={e=>{const v=e.target.value;update("max_monthly_equity",v?String(Math.round(Number(v)*100)):"");}} />
+      <MoneyFilter label="Minimum price (₱)" value={values.min_price??""} onChange={value=>update("min_price",value)}/>
+      <MoneyFilter label="Maximum price (₱)" value={values.max_price??""} onChange={value=>update("max_price",value)}/>
+      <MoneyFilter label="Maximum monthly equity (₱)" value={values.max_monthly_equity??""} onChange={value=>update("max_monthly_equity",value)}/>
       <label>Target turnover from</label><Input type="date" value={values.turnover_from} onChange={e=>update("turnover_from",e.target.value)}/>
       <label>Target turnover to</label><Input type="date" value={values.turnover_to} onChange={e=>update("turnover_to",e.target.value)}/>
       <label htmlFor="condo-sort">Sort</label><select id="condo-sort" value={values.sort} onChange={e=>update("sort",e.target.value)}><option value="newest">Recently added</option><option value="price_low">Lowest verified price</option><option value="price_high">Highest verified price</option><option value="turnover">Target turnover</option></select>
-    </aside><div className="condo-results"><div className="condo-results-meta">{!result.ready?"Loading developments…":`${rows.length} developments shown`}</div>
+    </div>;
+  return <section className="condo-discovery">
+    <div className="condo-heading"><div><p className="eyebrow">IESTRA CONDOS</p><h1>{title}</h1><p>Compare published project information, verified offer ranges and construction updates with their sources.</p></div><Link href={`/condos/compare${selected.length?`?ids=${selected.join(",")}`:""}`}>Compare developments ({selected.length}/4)</Link></div>
+    <nav className="condo-categories" aria-label="Development lifecycle">{sections.map(([href,label])=><Link key={href} href={href} aria-current={path===href?"page":undefined}>{label}</Link>)}</nav>
+    <div className="condo-layout"><aside aria-label="Development filters">{mobileFilters ? <Dialog title="Development filters" description="Adjust filters to update the developments." trigger={<Button type="button">Filters</Button>}>{filterForm}</Dialog> : filterForm}</aside><div className="condo-results"><div className="condo-results-meta">{!result.ready?"Loading developments…":`${rows.length} developments shown`}</div>
       {result.error&&<p role="alert" className="form-error">{result.error}</p>}{notice&&<p role="status">{notice}</p>}
       {rows.length===0&&result.ready&&!result.error&&<div className="empty-state"><h2>No matching developments</h2><p>There are no published project records for these filters. Try a broader search.</p></div>}
       <div className="condo-grid">{rows.map(item=><article className="condo-card" key={item.id}>
@@ -82,7 +91,7 @@ export function CondoDiscovery({title,status}:{title:string;status?:string}) {
 export function CondoComparison() {
   const params=useSearchParams(); const ids=(params.get("ids")??"").split(",").filter(Boolean).slice(0,4);
   const result=useApiData<{data:Development[]}>(ids.length>=2?`/condos/comparison?${ids.map(id=>`ids[]=${encodeURIComponent(id)}`).join("&")}`:null);
-  return <section className="condo-comparison"><p className="eyebrow">CONDORADAR</p><h1>Compare developments</h1>{ids.length<2?<p>Select at least two developments from <Link href="/condos">the discovery page</Link>.</p>:!result.ready?<p>Loading comparison…</p>:result.error?<p role="alert">{result.error}</p>:<div className="comparison-grid">{(result.data?.data??[]).map(row=><article key={row.id}><p className="eyebrow">{row.developer}</p><h2><Link href={`/condos/${row.slug}`}>{row.name}</Link></h2><p>{row.city??"Location not specified"}</p><dl><div><dt>Verified price range</dt><dd>{money(row.min_verified_price_minor)}{row.max_verified_price_minor!=null?` – ${money(row.max_verified_price_minor)}`:""}</dd></div><div><dt>Minimum monthly equity</dt><dd>{money(row.min_verified_monthly_equity_minor)}</dd></div><div><dt>Status</dt><dd>{row.status.replaceAll("_"," ")}</dd></div><div><dt>Turnover</dt><dd>{row.turnover_summary??row.target_turnover_at??"Unknown"}</dd></div><div><dt>Latest construction update</dt><dd>{row.latest_verified_construction_at??"Unknown"}</dd></div></dl></article>)}</div>}</section>;
+  return <section className="condo-comparison"><p className="eyebrow">IESTRA CONDOS</p><h1>Compare developments</h1>{ids.length<2?<p>Select at least two developments from <Link href="/condos">the discovery page</Link>.</p>:!result.ready?<p>Loading comparison…</p>:result.error?<p role="alert">{result.error}</p>:<div className="comparison-grid">{(result.data?.data??[]).map(row=><article key={row.id}><p className="eyebrow">{row.developer}</p><h2><Link href={`/condos/${row.slug}`}>{row.name}</Link></h2><p>{row.city??"Location not specified"}</p><dl><div><dt>Verified price range</dt><dd>{money(row.min_verified_price_minor)}{row.max_verified_price_minor!=null?` – ${money(row.max_verified_price_minor)}`:""}</dd></div><div><dt>Minimum monthly equity</dt><dd>{money(row.min_verified_monthly_equity_minor)}</dd></div><div><dt>Status</dt><dd>{row.status.replaceAll("_"," ")}</dd></div><div><dt>Turnover</dt><dd>{row.turnover_summary??row.target_turnover_at??"Unknown"}</dd></div><div><dt>Latest construction update</dt><dd>{row.latest_verified_construction_at??"Unknown"}</dd></div></dl></article>)}</div>}</section>;
 }
 
 type ApiBlock<T>={data:T};
@@ -93,7 +102,7 @@ export function DevelopmentDetails({slug}:{slug:string}) {
   const row=project.data?.data;
   return <article className="development-detail">
     {!project.ready?<p>Loading project details…</p>:project.error?<p role="alert">{project.error}</p>:!row?<p>Development not found.</p>:<>
-      <p className="eyebrow"><Link href={`/developers/${row.developer_slug}`}>{row.developer}</Link> · CONDORADAR</p><h1>{row.name}</h1><p className="development-location">{[row.city,row.address].filter(Boolean).join(" · ")||"Location not specified"}</p>
+      <p className="eyebrow"><Link href={`/developers/${row.developer_slug}`}>{row.developer}</Link> · IESTRA CONDOS</p><h1>{row.name}</h1><p className="development-location">{[row.city,row.address].filter(Boolean).join(" · ")||"Location not specified"}</p>
       <div className="development-hero">{row.thumbnail_id?<Image src={row.thumbnail_id} alt="" width={1100} height={620} unoptimized/>:<div className="condo-image-empty">Project image unavailable</div>}</div>
       <div className="development-overview"><div><p className="eyebrow">PROJECT STATUS</p><h2>{row.status.replaceAll("_"," ")}</h2><p>Last verified: {row.last_verified_at?new Intl.DateTimeFormat("en-PH",{dateStyle:"medium"}).format(new Date(row.last_verified_at)):"Unknown"}</p></div><div><p className="eyebrow">VERIFIED OFFER RANGE</p><h2>{money(row.min_verified_price_minor)}{row.max_verified_price_minor!=null?` – ${money(row.max_verified_price_minor)}`:""}</h2><p>Available unit types: {row.available_unit_type_count||"Unknown"}</p></div><div><p className="eyebrow">TURNOVER</p><h2>{row.turnover_summary??row.target_turnover_at??"Unknown"}</h2><p>Latest construction update: {row.latest_verified_construction_at??"Unknown"}</p></div></div>
       {row.description&&<section className="development-section"><h2>Developer description</h2><p>{row.description}</p><p className="source-note">Marketing information. Refer to official documents and source links below for verified details.</p></section>}
@@ -134,6 +143,6 @@ export function DeveloperDirectory({slug}:{slug?:string}) {
   useEffect(()=>{const t=setTimeout(()=>setDebounced(q),300);return()=>clearTimeout(t);},[q]);
   const detail=useApiData<{data:{developer:{name:string;official_website:string|null;description:string|null};developments:Development[]}}>(slug?`/developers/${encodeURIComponent(slug)}`:null);
   const list=useApiData<CursorPage<{id:string;name:string;slug:string;official_website:string|null;description:string|null}>>(!slug?`/developers${debounced?`?q=${encodeURIComponent(debounced)}`:""}`:null);
-  if(slug)return <section className="developer-profile"><p className="eyebrow">CONDORADAR</p>{!detail.ready?<p>Loading developer…</p>:detail.error?<p role="alert">{detail.error}</p>:<><h1>{detail.data?.data.developer.name}</h1>{detail.data?.data.developer.description&&<p>{detail.data.data.developer.description}</p>}{detail.data?.data.developer.official_website&&<p><a href={detail.data.data.developer.official_website} target="_blank" rel="noreferrer">Official website</a></p>}<h2>Developments</h2><div className="developer-project-list">{detail.data?.data.developments.map(project=><article key={project.id}><Link href={`/condos/${project.slug}`}><strong>{project.name}</strong></Link><span>{project.city??"Location unknown"} · {project.status.replaceAll("_"," ")}</span><span>{money(project.min_verified_price_minor)}</span></article>)}</div></>}</section>;
-  return <section className="developer-directory"><p className="eyebrow">CONDORADAR</p><h1>Developers</h1><p>Browse developers with published condominium project information.</p><label htmlFor="developer-search">Search developers</label><Input id="developer-search" value={q} onChange={e=>setQ(e.target.value)} maxLength={120} placeholder="Developer name"/>{list.error&&<p role="alert">{list.error}</p>}<div className="developer-project-list">{(list.data?.data??[]).map(developer=><article key={developer.id}><Link href={`/developers/${developer.slug}`}><strong>{developer.name}</strong></Link>{developer.description&&<span>{developer.description}</span>}</article>)}</div>{list.ready&&!list.error&&!list.data?.data.length&&<p>No developers match this search.</p>}</section>;
+  if(slug)return <section className="developer-profile"><p className="eyebrow">IESTRA CONDOS</p>{!detail.ready?<p>Loading developer…</p>:detail.error?<p role="alert">{detail.error}</p>:<><h1>{detail.data?.data.developer.name}</h1>{detail.data?.data.developer.description&&<p>{detail.data.data.developer.description}</p>}{detail.data?.data.developer.official_website&&<p><a href={detail.data.data.developer.official_website} target="_blank" rel="noreferrer">Official website</a></p>}<h2>Developments</h2><div className="developer-project-list">{detail.data?.data.developments.map(project=><article key={project.id}><Link href={`/condos/${project.slug}`}><strong>{project.name}</strong></Link><span>{project.city??"Location unknown"} · {project.status.replaceAll("_"," ")}</span><span>{money(project.min_verified_price_minor)}</span></article>)}</div></>}</section>;
+  return <section className="developer-directory"><p className="eyebrow">IESTRA CONDOS</p><h1>Developers</h1><p>Browse developers with published condominium project information.</p><label htmlFor="developer-search">Search developers</label><Input id="developer-search" value={q} onChange={e=>setQ(e.target.value)} maxLength={120} placeholder="Developer name"/>{list.error&&<p role="alert">{list.error}</p>}<div className="developer-project-list">{(list.data?.data??[]).map(developer=><article key={developer.id}><Link href={`/developers/${developer.slug}`}><strong>{developer.name}</strong></Link>{developer.description&&<span>{developer.description}</span>}</article>)}</div>{list.ready&&!list.error&&!list.data?.data.length&&<p>No developers match this search.</p>}</section>;
 }

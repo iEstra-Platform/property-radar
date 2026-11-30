@@ -1,2 +1,2 @@
 import { Suspense } from "react"; import { DeveloperDirectory } from "../../../features/condo-radar/discovery";
-export const metadata={title:"Developer profile | CondoRadar"};export default async function Page({params}:{params:Promise<{"developer-slug":string}>}){const {"developer-slug":slug}=await params;return <Suspense fallback={<p>Loading developer…</p>}><DeveloperDirectory slug={slug}/></Suspense>;}
+export const metadata={title:"Developer profile | iestra Condos"};export default async function Page({params}:{params:Promise<{"developer-slug":string}>}){const {"developer-slug":slug}=await params;return <Suspense fallback={<p>Loading developer…</p>}><DeveloperDirectory slug={slug}/></Suspense>;}

@@ -17,6 +17,8 @@ import type {
 import { Button, Input, Select } from "../../components/atoms";
 import { PropertyCard } from "../../components/organisms/property-card";
 import { LocationPicker } from "./location-picker";
+import { Dialog } from "../../components/molecules/dialog";
+import { useMobileFilters } from "../../hooks/use-mobile-filters";
 const PropertyMap = dynamic(() => import("./property-map"), {
   ssr: false,
   loading: () => <p role="status">Loading map…</p>,
@@ -54,6 +56,7 @@ export function Discovery({
   const [comparison, setComparison] = useState<string[]>([]);
   const [sourceSearch, setSourceSearch] = useState("");
   const [sourceTerm, setSourceTerm] = useState("");
+  const mobileFilters = useMobileFilters();
   useEffect(() => {
     const timer = setTimeout(() => setSourceTerm(sourceSearch), 350);
     return () => clearTimeout(timer);
@@ -104,37 +107,8 @@ export function Discovery({
     ["max_floor", "Maximum floor area (m²)"],
     ["bedrooms", "Bedrooms"],
   ] as const;
-  return (
-    <section className="discovery-page">
-      <div className="discovery-heading">
-        <div>
-          <p className="eyebrow">PROPERTYRADAR</p>
-          <h1>{title}</h1>
-          <p>
-            Compare current offers and check the original source before making a
-            decision.
-          </p>
-        </div>
-        <Link
-          href={`/properties/compare${comparison.length ? `?ids=${comparison.join(",")}` : ""}`}
-        >
-          Compare properties ({comparison.length}/4)
-        </Link>
-      </div>
-      <nav aria-label="Property categories" className="property-categories">
-        {categories.map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={path === href ? "page" : undefined}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <div className="discovery-layout">
-        <aside aria-label="Property filters">
-          <form
+  const filterForm = (
+    <form
             onSubmit={(e) => e.preventDefault()}
             className="property-filters"
           >
@@ -258,6 +232,38 @@ export function Discovery({
               Clear filters
             </Button>
           </form>
+  );
+  return (
+    <section className="discovery-page">
+      <div className="discovery-heading">
+        <div>
+          <p className="eyebrow">IESTRA PROPERTIES</p>
+          <h1>{title}</h1>
+          <p>
+            Compare current offers and check the original source before making a
+            decision.
+          </p>
+        </div>
+        <Link
+          href={`/properties/compare${comparison.length ? `?ids=${comparison.join(",")}` : ""}`}
+        >
+          Compare properties ({comparison.length}/4)
+        </Link>
+      </div>
+      <nav aria-label="Property categories" className="property-categories">
+        {categories.map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={path === href ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="discovery-layout">
+        <aside aria-label="Property filters">
+          {mobileFilters ? <Dialog title="Property filters" description="Adjust filters to update the listings." trigger={<Button type="button">Filters</Button>}>{filterForm}</Dialog> : filterForm}
         </aside>
         <div>
           <div className="results-toolbar">
@@ -366,7 +372,7 @@ export function Discovery({
                   />
                 ))}
               </div>
-              {data.ready && data.data?.data.length === 0 && (
+              {data.ready && !data.error && data.data?.data.length === 0 && (
                 <div className="coverage-state">
                   <h2>No matching published listings</h2>
                   <p>

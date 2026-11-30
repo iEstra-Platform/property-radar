@@ -82,12 +82,12 @@ class MarketplaceTest extends TestCase
         $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload)->assertUnprocessable();
         $response = $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload + ['consent' => true])->assertCreated();
         $id = $response->json('data.id');
-        $this->assertDatabaseHas('property_inquiries', ['public_id' => $id, 'buyer_id' => $buyer->id, 'consent_version' => '2026-12-01', 'status' => 'new']);
+        $this->assertDatabaseHas('property_inquiries', ['public_id' => $id, 'buyer_id' => $buyer->id, 'consent_version' => '2026-12-01-iestra', 'status' => 'new']);
         $this->assertNotSame($payload['message'], DB::table('property_inquiries')->where('public_id', $id)->value('message'));
         $this->assertDatabaseHas('audit_events', ['action' => 'marketplace.property_inquiry_created', 'target_id' => $id]);
         Notification::assertSentOnDemand(PropertyInquiryReceived::class);
         $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload + ['consent' => true])->assertStatus(429);
-        $this->getJson('/api/v1/organizations/'.$organization.'/portal/inquiries/'.$id)->assertOk()->assertJsonPath('data.buyer_email', $buyer->email)->assertJsonPath('data.consent_version', '2026-12-01');
+        $this->getJson('/api/v1/organizations/'.$organization.'/portal/inquiries/'.$id)->assertOk()->assertJsonPath('data.buyer_email', $buyer->email)->assertJsonPath('data.consent_version', '2026-12-01-iestra');
         $this->patchJson('/api/v1/organizations/'.$organization.'/portal/inquiries/'.$id, ['status' => 'in_progress', 'reason' => 'Begin responding to explicit test inquiry'])->assertOk();
         $this->assertDatabaseHas('audit_events', ['action' => 'marketplace.inquiry_status_changed', 'target_id' => $id]);
         $other = $this->person();

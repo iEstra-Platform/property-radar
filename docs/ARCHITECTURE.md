@@ -82,3 +82,7 @@ Next.js renders the public homepage from bounded, cache-revalidated PropertyRada
 ## Production operations boundary (Phase 10)
 
 The root Compose topology serves local development and integration tests. It is not the production runtime: Laravel and Next.js use development servers and the repository has no selected provider, production TLS edge, workload identity, external observability, or approved backup/recovery objectives. Production packaging and deployment must be added as an environment-specific architecture decision without exposing database, Redis, Horizon, or worker services. The current release gate and operator procedures are in `docs/PHASE_10_OPERATIONS.md`.
+
+## Phase 11 frontend boundary
+
+The public homepage search uses `/search` as a validated compatibility redirect into existing URL-backed property or condominium discovery. Homepage feed retrieval remains bounded and cached for five minutes; a failed feed now has an explicit unavailable state. The header reads the existing first-party session endpoint for account links. The Console derives visible grouped navigation from the same server-provided permission list as before; route/API authorization remains independent. The inquiry consent record stores updated iestra wording under a new version without rewriting historical records. No authentication or financial API contract changed.

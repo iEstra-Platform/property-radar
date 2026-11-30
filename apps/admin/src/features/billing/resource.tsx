@@ -4,6 +4,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import type { GridColDef, GridRenderCellParams } from "@mui/x-data-grid";
 import { api, errorMessage } from "@propertyradar/api-client";
 import { ServerGrid, type GridPage, type GridRequest } from "../../components/server-grid";
+import { moneyLabel, minorToPeso, pesoToMinor } from "@propertyradar/validation";
 
 type Resource = "plans" | "plan-versions" | "features" | "grants" | "accounts" | "subscriptions" | "invoices" | "payments" | "refunds" | "webhook-events" | "reconciliation-exceptions";
 type Row = { id: string; plan_id?: string; interval?: string; amount_minor?: number; features?: Record<string, unknown> | string; [key: string]: unknown };
@@ -47,8 +48,8 @@ export function BillingResource({ resource }: { resource: Resource }) {
     const response = await api<{ data: Row[]; pagination: { total?: number | null; has_more?: boolean } }>(`/admin/billing/${resource}?${params}`, { signal });
     return { rows: response.data, total: response.pagination.total, hasNextPage: response.pagination.has_more };
   }, [resource, search]);
-  const columns: GridColDef<Row>[] = definition.fields.map(([field, headerName, width]) => ({ field, headerName, width, sortable: sortable[resource].includes(field), filterable: filterable[resource].includes(field), valueFormatter: (value: unknown) => value == null ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value) }));
-  if (resource === "plans") columns.push({ field: "actions", headerName: "Price", width: 125, sortable: false, filterable: false, renderCell: (params: GridRenderCellParams<Row>) => <Button onClick={() => { setSelected(params.row); setAmount(String((params.row.amount_minor ?? 0) / 100)); setInterval(params.row.interval ?? "month"); setFeatures(typeof params.row.features === "string" ? params.row.features : JSON.stringify(params.row.features ?? {}, null, 2)); }}>Publish price</Button> });
+  const columns: GridColDef<Row>[] = definition.fields.map(([field, headerName, width]) => ({ field, headerName: headerName.replace(" (centavos)", " (₱)"), width, sortable: sortable[resource].includes(field), filterable: filterable[resource].includes(field), valueFormatter: (value: unknown) => value == null ? "—" : field.endsWith("_minor") && (typeof value === "number" || typeof value === "string") ? moneyLabel(value) : typeof value === "object" ? JSON.stringify(value) : String(value) }));
+  if (resource === "plans") columns.push({ field: "actions", headerName: "Price", width: 125, sortable: false, filterable: false, renderCell: (params: GridRenderCellParams<Row>) => <Button onClick={() => { setSelected(params.row); setAmount(minorToPeso(params.row.amount_minor ?? 0)); setInterval(params.row.interval ?? "month"); setFeatures(typeof params.row.features === "string" ? params.row.features : JSON.stringify(params.row.features ?? {}, null, 2)); }}>Publish price</Button> });
   if (resource === "accounts") columns.push({ field: "grant_action", headerName: "Entitlements", width: 150, sortable: false, filterable: false, renderCell: (params: GridRenderCellParams<Row>) => <Button onClick={() => { setGrantAccount(params.row); setSelectedVersion(""); setReason(""); void api<{data:PlanVersion[]}>("/admin/billing/plan-versions?per_page=100").then(result => setPlanVersions(result.data)).catch(cause => setFeedback(errorMessage(cause))); }}>Grant access</Button> });
   if (resource === "grants") columns.push({ field: "actions", headerName: "Actions", width: 120, sortable: false, filterable: false, renderCell: (params: GridRenderCellParams<Row>) => <Button disabled={Boolean(params.row.revoked_at)} onClick={() => { const reason = window.prompt("Reason for revoking this grant (at least 5 characters):"); if (reason && reason.trim().length >= 5) void api(`/admin/billing/grants/${params.row.id}`, {method:"DELETE", body:JSON.stringify({reason})}).then(() => { setFeedback("Entitlement grant revoked."); setRevision(value => value + 1); }).catch(cause => setFeedback(errorMessage(cause))); }}>Revoke</Button> });
   async function savePrice() {
@@ -56,7 +57,9 @@ export function BillingResource({ resource }: { resource: Resource }) {
     setPending(true); setFeedback("");
     try {
       const parsed = JSON.parse(features) as Record<string, unknown>;
-      await api(`/admin/billing/plans/${selected.plan_id}/price`, { method: "POST", body: JSON.stringify({ interval, amount_minor: Math.round(Number(amount) * 100), features: parsed, reason }) });
+      const amountMinor = pesoToMinor(amount);
+      if (amountMinor === null) throw new Error("Enter a price in pesos.");
+      await api(`/admin/billing/plans/${selected.plan_id}/price`, { method: "POST", body: JSON.stringify({ interval, amount_minor: amountMinor, features: parsed, reason }) });
       setFeedback("A new immutable price version was published."); setSelected(null); setRevision(value => value + 1);
     } catch (cause) { setFeedback(errorMessage(cause)); }
     finally { setPending(false); }
