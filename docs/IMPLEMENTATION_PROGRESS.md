@@ -1,5 +1,26 @@
 # Implementation progress
 
+## Phase 06 — real estate intelligence foundation in progress
+
+- [x] Reuse immutable catalog and CondoRadar history and add a bounded, cursor-paginated asking-price history summary.
+- [x] Add limited same-city/type/area comparable selection with minimum sample suppression, method notes and asking-price disclosures.
+- [x] Add versioned configurable scoring profiles with component weights, available evidence, missing information and explicit unknown-risk behavior.
+- [x] Add integer-minor-unit mortgage, equity, acquisition-cost and rental-yield/cash-flow calculators with assumptions.
+- [x] Add scheduled daily PropertyRadar market summaries and bounded/cached market reads.
+- [x] Add an entitlement-checked, rate-limited deterministic assistant parser that reuses allowlisted Catalog/CondoRadar public discovery queries.
+- [x] Add saved-search storage, validated filters, ownership isolation and entitlement-based alert-frequency enforcement; expose an account list and removal screen.
+- [x] Add mortgage, equity, acquisition-cost and rental calculator UI; add a bounded daily market activity page and asking-price summary to property history.
+- [x] Add API tests, methodology, API/performance documentation and ADR.
+- [ ] Add CondoRadar market rollups and source-backed history for promotion/turnover schedule revisions; expand comparables with spatial distance, configuration and condition.
+- [ ] Implement asynchronous saved-search matching, deduplicated alert delivery, unsubscribe handling and monitoring/admin workflows.
+- [ ] Add MUI X intelligence administration for scoring configuration, analytics jobs/coverage, AI usage, alert delivery/failures, and historical observations.
+- [ ] Add scenario comparison and score presentation; browser-test the calculator, market and history workflows.
+- [ ] Add integration coverage for market job idempotency, comparable sample suppression, assistant filter results and saved-search owner/entitlement constraints; run representative EXPLAIN ANALYZE.
+
+Phase 06 remains in progress. The current score uses evidence completeness and freshness only; the assistant is a deterministic limited parser with no AI provider; market rollups cover PropertyRadar daily snapshots only and require a city/type pair; saved searches are persisted but alerts are not delivered. Calculator screens cover mortgage, equity, acquisition costs and rental estimates, but scenario comparison is missing. See `docs/INTELLIGENCE_METHODOLOGY.md` for calculation and confidence limitations.
+
+Local Phase 06 verification: additive intelligence migration applied to development and isolated `propertyradar_test`; full Laravel/PostgreSQL suite passed 79 tests and 886 assertions, including calculator arithmetic, bounded API validation, assistant authentication, and empty-catalog market refresh idempotency. Pint and Larastan level 6 passed. Root `pnpm check` passed design-token validation, ESLint, all workspace TypeScript checks, 14 frontend tests, and production builds for both apps. OpenAPI JSON parsed successfully. Earlier runtime smoke checks returned HTTP 200 for the calculator page and API health; rental calculator API returned expected fixed-point results. Representative intelligence query plans, browser flows and pending workflows above remain unverified/incomplete.
+
 ## Phase 05 — authorized ingestion and automation in progress
 
 - [x] Review Phase 01–04 modular boundaries, Laravel queue/scheduler, Python worker, permissions, audit, and existing Catalog/CondoRadar entities.

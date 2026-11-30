@@ -50,6 +50,7 @@ export function AccountLayout({ children }: { children: ReactNode }) {
             ["/account/security", "Security settings"],
             ["/account/saved-properties", "Saved properties"],
             ["/account/saved-developments", "Saved developments"],
+            ["/account/saved-searches", "Saved searches"],
             ["/account/notifications", "Notification preferences"],
             ["/account/organizations", "Organizations"],
             ["/account/activity", "Account activity"],

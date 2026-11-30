@@ -11,6 +11,30 @@
     }
   ],
   "paths": {
+    "/intelligence/calculators/{kind}": {
+      "post": {
+        "operationId": "calculate_investment_estimate",
+        "summary": "Run a bounded deterministic property calculator",
+        "description": "Inputs and monetary outputs use integer PHP minor units; rates use basis points. Results are estimates, not guarantees.",
+        "parameters": [{"name": "kind", "in": "path", "required": true, "schema": {"type": "string", "enum": ["mortgage", "equity", "acquisition", "rental"]}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": {"type": "integer"}}}}},
+        "responses": {"200": {"$ref": "#/components/responses/Success"}, "422": {"$ref": "#/components/responses/Error"}, "429": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/intelligence/listings/{id}/history": {
+      "get": {
+        "operationId": "get_listing_asking_price_history",
+        "summary": "Get bounded asking-price observations and summary",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 250}}, {"name": "cursor", "in": "query", "schema": {"type": "string", "maxLength": 2048}}],
+        "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/intelligence/comparables": {"get": {"operationId": "compare_listing_asking_prices", "summary": "Return bounded same-city asking-price comparables", "parameters": [{"name": "listing", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 3, "maximum": 50}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
+    "/intelligence/market": {"get": {"operationId": "get_market_summary", "summary": "Read precomputed bounded market summaries", "parameters": [{"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}}, {"name": "city", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "type", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "transaction", "in": "query", "required": true, "schema": {"type": "string", "enum": ["sale", "rent"]}}, {"name": "resolution", "in": "query", "schema": {"type": "string", "enum": ["day"]}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "422": {"$ref": "#/components/responses/Error"}}}},
+    "/intelligence/scores": {"get": {"operationId": "score_listing_profile", "summary": "Return versioned score, weights, evidence and gaps", "parameters": [{"name": "listing", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "profile", "in": "query", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}}}},
+    "/intelligence/assistant/search": {"post": {"operationId": "search_with_bounded_assistant_filters", "summary": "Parse a natural-language query into published Catalog/CondoRadar filters", "security": [{"sessionCookie": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["query"], "properties": {"query": {"type": "string", "minLength": 5, "maxLength": 500}}}}}}, "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}, "429": {"$ref": "#/components/responses/Error"}}}},
+    "/intelligence/saved-searches": {"get": {"operationId": "list_saved_searches", "security": [{"sessionCookie": []}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}, "post": {"operationId": "save_search", "security": [{"sessionCookie": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["name", "application", "filters", "alert_frequency"], "properties": {"name": {"type": "string", "maxLength": 120}, "application": {"type": "string", "enum": ["property", "condo"]}, "filters": {"type": "object"}, "alert_frequency": {"type": "string", "enum": ["immediate", "daily", "weekly", "off"]}}}}}}, "responses": {"201": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
+    "/intelligence/saved-searches/{id}": {"delete": {"operationId": "delete_saved_search", "security": [{"sessionCookie": []}], "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}}}},
     "/admin/ingestion/{resource}": {
       "get": {
         "operationId": "list_ingestion_resource",

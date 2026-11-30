@@ -41,3 +41,7 @@ CondoRadar public feeds use an indexed `(status,city_id,id DESC)` partial index 
 ## Phase 05 ingestion bounds
 
 The scheduler claims at most 50 due sources per minute; each run processes at most 500 records from a response bounded to 2 MiB. Conditional requests avoid repeat payload transfers when supported. Unique `(source_id, content_hash)` raw capture makes retries idempotent. Python CSV/Excel iterators stop after 500 rows and PDF parsing stops at 20 pages. Admin grids use 25/50/100 simple pagination without a full count, allowlisted sorting and 1,000-page maximum. Composite source schedule/health/run/raw/review indexes support these filters. Representative `EXPLAIN ANALYZE` evidence and realistic ingestion volumes remain pending; no throughput claim is made.
+
+## Phase 06 intelligence bounds
+
+Listing price history uses keyset pagination (default 50, maximum 250); comparable search is limited to 50 same-city/type records published within 365 days and uses existing catalog publication indexes. Market reads require a city/type pair and date bounds no longer than 1,095 days, query the daily summary table, limit returned rows and cache normalized filter keys. Daily summary refresh is a scheduler job rather than page-time work. Assistant search is limited to 10 requests/minute and uses the existing bounded public feed queries (12 rows); parsed text is never interpolated into SQL. The comparable and market aggregation plans still require representative `EXPLAIN ANALYZE` verification before Phase 06 acceptance. No production-scale latency claim is made.

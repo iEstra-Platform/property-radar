@@ -8,6 +8,8 @@ export function Header() {
       <nav aria-label="Main navigation">
         <Link href="/properties">Browse properties</Link>
         <Link href="/condos">New developments</Link>
+        <Link href="/intelligence/calculators">Calculators</Link>
+        <Link href="/intelligence/market">Market activity</Link>
         <Link href="/account">Account</Link>
       </nav>
     </header>
@@ -23,6 +25,7 @@ export function Footer() {
       <nav aria-label="Footer navigation">
         <Link href="/properties">PropertyRadar</Link>
         <Link href="/condos">CondoRadar</Link>
+        <Link href="/intelligence/calculators">Calculators</Link>
       </nav>
       <small>
         Starting with Cebu. All prices will be displayed in Philippine pesos.

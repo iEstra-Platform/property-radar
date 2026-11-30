@@ -8,6 +8,7 @@ use App\Modules\Identity\Application\IdentityConfiguration;
 use App\Modules\Identity\Application\OwnerProtection;
 use App\Modules\Identity\Infrastructure\User;
 use App\Modules\Ingestion\Infrastructure\CollectSourceRun;
+use App\Modules\Intelligence\Infrastructure\RefreshMarketSummaries;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
@@ -51,6 +52,7 @@ Artisan::command('identity:bootstrap-owner {email} {--reason=}', function () {
 });
 
 Schedule::job(new ExpireListings)->everyFifteenMinutes()->withoutOverlapping();
+Schedule::job(new RefreshMarketSummaries)->dailyAt('00:20')->withoutOverlapping();
 Schedule::call(function () {
     DB::transaction(function () {
         $sources = DB::table('ingestion_sources')->where('enabled', true)->where('reuse_permission_status', 'authorized')->whereNotNull('permission_reviewed_at')->whereNull('paused_at')->where(fn ($query) => $query->whereNull('next_run_at')->orWhere('next_run_at', '<=', now()))->where(fn ($query) => $query->whereNull('circuit_open_until')->orWhere('circuit_open_until', '<=', now()))->orderBy('next_run_at')->orderBy('id')->limit(50)->lockForUpdate()->get();

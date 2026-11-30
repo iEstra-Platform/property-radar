@@ -21,5 +21,6 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading();
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(config('api.rate_limit'))->by($request->ip() ?? 'unknown'));
+        RateLimiter::for('intelligence', fn (Request $request) => Limit::perMinute(10)->by('intelligence:'.($request->ip() ?? 'unknown')));
     }
 }

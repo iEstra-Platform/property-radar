@@ -10,6 +10,10 @@ PostGIS is installed by migration. Production migration credentials need permiss
 
 No speculative Catalog/CondoRadar/property schema or fabricated records exists. Source licensing, query patterns and phase requirements must precede those migrations.
 
+## Phase 06 intelligence
+
+`intelligence_market_daily` stores daily PropertyRadar active listing counts and median asking prices by city, property type and transaction. It intentionally does not store completed transaction prices. `intelligence_saved_searches` stores account-scoped allowlisted filter JSON and entitled alert frequency. `intelligence_alert_deliveries` reserves unique per-search event keys and bounded delivery states for future asynchronous matching. New tables have lookup and queue indexes. Historical listing prices and condo offer/status/payment histories remain in their owning modules and are not copied into a mutable intelligence table.
+
 ## Phase 02 tables and invariants
 
 Users gain status, authentication version, encrypted MFA material and last accepted TOTP step. Relational roles/permissions/user_roles/role_permissions support configurable authorization. identity_locks serializes owner invariants. account_sessions keeps hashed session references, bounded device descriptions and revocation metadata; Redis remains the encrypted session store.

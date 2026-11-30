@@ -418,24 +418,33 @@ function PropertyContent({
 }
 function PriceHistory({ id }: { id: string }) {
   const [cursor, setCursor] = useState("");
-  const data = useApiData<
-    CursorPage<{ id: string; amount_minor: number | null; recorded_at: string }>
-  >(
-    `/properties/listings/${id}/price-history${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
-  );
+  const data = useApiData<ApiSuccess<{
+    history: { public_id: string; amount_minor: number | null; recorded_at: string; source: string; source_reference: string }[];
+    pagination: { next_cursor: string | null };
+    summary: { original_observed_asking_price_minor: number | null; latest_observed_asking_price_minor: number | null; price_change_minor: number | null; price_change_bps: number | null; first_seen_at: string | null; last_seen_at: string | null; days_observed: number; price_type: string };
+  }>>(`/intelligence/listings/${id}/history?per_page=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
   return (
     <>
       {data.error && <p role="alert">{data.error}</p>}
+      {data.data && <dl className="detail-facts">
+        <div><dt>First seen</dt><dd>{checked(data.data.data.summary.first_seen_at)}</dd></div>
+        <div><dt>Last seen</dt><dd>{checked(data.data.data.summary.last_seen_at)}</dd></div>
+        <div><dt>Days observed</dt><dd>{data.data.data.summary.days_observed}</dd></div>
+        <div><dt>Original asking price</dt><dd>{moneyLabel(data.data.data.summary.original_observed_asking_price_minor)}</dd></div>
+        <div><dt>Latest asking price</dt><dd>{moneyLabel(data.data.data.summary.latest_observed_asking_price_minor)}</dd></div>
+        <div><dt>Change</dt><dd>{data.data.data.summary.price_change_minor === null ? "Unknown" : `${data.data.data.summary.price_change_minor < 0 ? "−" : "+"}${moneyLabel(Math.abs(data.data.data.summary.price_change_minor))}`}{data.data.data.summary.price_change_bps === null ? "" : ` · ${(data.data.data.summary.price_change_bps / 100).toFixed(2)}%`}</dd></div>
+      </dl>}
+      <p>{data.data?.data.summary.price_type}</p>
       <ul>
-        {data.data?.data.map((row) => (
-          <li key={row.id}>
-            {checked(row.recorded_at)} · {moneyLabel(row.amount_minor)}
+        {data.data?.data.history.map((row) => (
+          <li key={row.public_id}>
+            {checked(row.recorded_at)} · {moneyLabel(row.amount_minor)} · {row.source} · <a href={row.source_reference} target="_blank" rel="noreferrer">Source</a>
           </li>
         ))}
       </ul>
       {cursor && <Button onClick={() => setCursor("")}>Latest prices</Button>}
-      {data.data?.pagination.next_cursor && (
-        <Button onClick={() => setCursor(data.data!.pagination.next_cursor!)}>
+      {data.data?.data.pagination.next_cursor && (
+        <Button onClick={() => setCursor(data.data!.data.pagination.next_cursor!)}>
           Older prices
         </Button>
       )}
