@@ -1,5 +1,6 @@
 FROM php:8.5-cli-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libzip-dev unzip git curl && docker-php-ext-install pdo_pgsql pcntl bcmath zip && pecl install redis-6.3.0 && docker-php-ext-enable redis && rm -rf /var/lib/apt/lists/*
+RUN printf 'upload_max_filesize=8M\npost_max_size=12M\n' > /usr/local/etc/php/conf.d/uploads.ini
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev unzip git curl && docker-php-ext-configure gd --with-jpeg --with-webp && docker-php-ext-install pdo_pgsql pcntl bcmath zip gd && pecl install redis-6.3.0 && docker-php-ext-enable redis && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2.9 /usr/bin/composer /usr/local/bin/composer
 RUN groupadd -g 1000 app && useradd -u 1000 -g app -m app && mkdir -p /app && chown app:app /app
 WORKDIR /app

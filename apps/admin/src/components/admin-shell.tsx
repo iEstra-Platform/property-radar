@@ -44,6 +44,17 @@ export function AdminShell({
             "verification.read",
           ],
           ["/audit-logs", "Audit logs", "audit.read"],
+          ...[
+            ["/properties", "Properties"],
+            ["/listings", "Listings"],
+            ["/foreclosures", "Foreclosures"],
+            ["/auctions", "Auctions"],
+            ["/property-types", "Property types"],
+            ["/locations", "Locations"],
+            ["/listing-verification", "Listing verification"],
+            ["/reported-listings", "Reported listings"],
+            ["/listing-history", "Listing history"],
+          ].map(([href, label]) => [href!, label!, "catalog.read"]),
           ["/security", "Confirm identity", "admin.access"],
         ]
           .filter(([, , permission]) => permissions.includes(permission!))

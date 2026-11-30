@@ -1,4 +1,4 @@
-import { AccountCollection } from "../../../features/account/account-collections";
+import { SavedProperties } from "../../../features/property-radar/saved-properties";
 export default function Page() {
-  return <AccountCollection resource="saved-properties" />;
+  return <SavedProperties />;
 }

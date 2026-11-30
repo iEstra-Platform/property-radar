@@ -44,10 +44,14 @@ export function ServerGrid<T extends GridValidRowModel>({
   columns,
   allowedFields,
   load,
+  selectedIds,
+  onSelect,
 }: {
   resource: string;
   columns: GridColDef<T>[];
   allowedFields: readonly string[];
+  selectedIds?: string[];
+  onSelect?: (ids: string[]) => void;
   load: (request: GridRequest, signal: AbortSignal) => Promise<GridPage<T>>;
 }) {
   const [pagination, setPagination] = useState<GridPaginationModel>({
@@ -68,6 +72,19 @@ export function ServerGrid<T extends GridValidRowModel>({
       <Box sx={{ height: 520, width: "100%" }}>
         <DataGrid
           rows={query.data?.rows ?? []}
+          checkboxSelection={!!onSelect}
+          disableRowSelectionExcludeModel
+          keepNonExistentRowsSelected
+          rowSelectionModel={
+            selectedIds
+              ? { type: "include", ids: new Set(selectedIds) }
+              : undefined
+          }
+          onRowSelectionModelChange={
+            onSelect
+              ? (model) => onSelect([...model.ids].map(String))
+              : undefined
+          }
           columns={columns}
           rowCount={
             query.data?.total === undefined || query.data.total === -1

@@ -8,20 +8,20 @@ use App\Modules\Identity\Infrastructure\User;
 use App\Modules\Identity\Infrastructure\VerificationMail;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\Concerns\InteractsWithIdentity;
 use Tests\TestCase;
 
 class IdentityTest extends TestCase
 {
+    use InteractsWithIdentity;
     use RefreshDatabase;
 
     private const PASSWORD = 'Fixture-password-123!';
@@ -32,44 +32,6 @@ class IdentityTest extends TestCase
         Notification::fake();
         $this->withCredentials();
         $this->withHeader('Origin', 'http://localhost:8080');
-    }
-
-    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
-    {
-        $response = parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
-        Auth::forgetGuards();
-
-        return $response;
-    }
-
-    private function person(string $role = 'buyer', array $attributes = []): User
-    {
-        $user = User::factory()->create($attributes + ['password' => self::PASSWORD])->refresh();
-        $roleId = DB::table('roles')->where('key', $role)->value('id');
-        DB::table('user_roles')->insert(['user_id' => $user->id, 'role_id' => $roleId]);
-
-        return $user;
-    }
-
-    private function remember(TestResponse $response): TestResponse
-    {
-        $cookie = $response->getCookie(config('session.cookie'), false);
-        if ($cookie) {
-            $this->withUnencryptedCookie(config('session.cookie'), $cookie->getValue());
-        }
-
-        return $response;
-    }
-
-    private function login(User $user, bool $mfa = false): void
-    {
-        if ($mfa) {
-            $user->forceFill(['two_factor_secret' => (new Google2FA)->generateSecretKey(32), 'two_factor_confirmed_at' => now()])->save();
-        }
-        $this->remember($this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD]))->assertOk();
-        if ($mfa) {
-            $this->remember($this->postJson('/api/v1/auth/mfa/challenge', ['code' => (new Google2FA)->getCurrentOtp($user->two_factor_secret)]))->assertOk();
-        }
     }
 
     public function test_registration_uses_cookie_and_configured_nonprivileged_role(): void

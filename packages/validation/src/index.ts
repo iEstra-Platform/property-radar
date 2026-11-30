@@ -43,3 +43,25 @@ export const resetPasswordSchemaFor = (minimum: number) =>
       path: ["password_confirmation"],
       message: "Passwords must match.",
     });
+
+export function pesoToMinor(value: string): number | null {
+  const clean = value.trim();
+  if (!clean) return null;
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(clean))
+    throw new Error("Enter a peso amount with at most two decimal places.");
+  const [whole, fraction = ""] = clean.split(".");
+  const minor = BigInt(whole!) * 100n + BigInt(fraction.padEnd(2, "0"));
+  if (minor > 900000000000000n)
+    throw new Error("The amount exceeds the supported limit.");
+  return Number(minor);
+}
+export function minorToPeso(value: number | string | null | undefined): string {
+  if (value == null || value === "") return "";
+  const minor = BigInt(value);
+  return `${minor / 100n}.${(minor % 100n).toString().padStart(2, "0")}`;
+}
+export function moneyLabel(value: number | string | null | undefined): string {
+  if (value == null || value === "") return "Price unknown";
+  const minor = BigInt(value);
+  return `₱${(minor / 100n).toLocaleString("en-PH")}.${(minor % 100n).toString().padStart(2, "0")}`;
+}

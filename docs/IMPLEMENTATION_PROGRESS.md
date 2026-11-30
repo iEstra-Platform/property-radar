@@ -1,5 +1,29 @@
 # Implementation progress
 
+## Phase 03 — implemented; local acceptance verified
+
+- [x] Review instructions, existing Identity/Administration boundaries and Phase 03 requirements.
+- [x] Normalized Catalog/Geography schema, ownership, provenance, privacy and lifecycle rules.
+- [x] Public bounded discovery/detail/map APIs, saved properties and reports.
+- [x] Authorized management APIs, media processing and idempotent bulk jobs.
+- [x] Public discovery/detail/compare and nine required MUI management pages (plus taxonomy editors).
+- [x] PostgreSQL integration, browser tests, query counts and representative EXPLAIN ANALYZE.
+- [x] Lint, type checking, builds, security review, documentation and local acceptance record.
+
+### Phase 03 acceptance evidence
+
+Verified locally on 2026-11-30 (Asia/Manila):
+
+- Laravel PostgreSQL/PostGIS suite: 59 tests, 696 assertions; includes canonical-property/listing separation, duplicate prevention, lifecycle guards and transitions, stale-verification invalidation, minor-unit price history, sanitized previous/new audit values, query counts, page bounds, filters, PostGIS privacy/viewport bounds, auctions, acquired assets, reports, saved references, comparison, bulk idempotency, listing expiry, media re-encoding and all Phase 01/02 regressions.
+- Browser suite: 9 Chromium tests passed against isolated browser DB and production Next builds, including public listing search/detail/source links, sale filter/search state, account/session and administrator workflows, all seven Phase 02 grids and mobile layouts. Property data is explicitly marked test-only and seeded only by the guarded `propertyradar_browser_test` script.
+- `pnpm check` passed: canonical token drift check, zero-warning ESLint, all workspace TypeScript checks, 14 unit/component tests and production builds for both applications. Frontend route output includes all seven required `/properties` routes and all catalog administration pages.
+- `pnpm audit --prod` reported no known production dependency vulnerabilities.
+- Laravel Pint passed and Larastan level 6 reported no errors. API Docker image includes GD with JPEG/WebP support; upload limits match the 5 MiB application cap. Both catalog migrations applied to the development database. Browser fixtures remain in the separate test database; the development database contains no catalog fixtures.
+- OpenAPI JSON syntax validated. API, architecture, database, design, security, performance, billing and README documentation updated; ADR 0005 records the model boundaries and verification/location decisions.
+- `EXPLAIN (ANALYZE, BUFFERS)` in the isolated browser DB with 10,000 temporary properties and offers used `catalog_feed_price` for a bounded low-price feed (25 rows, 0.388ms, 161 shared buffers hit) and `catalog_public_location_gist` for a bounded viewport (200 rows from 900 candidates, 3.690ms, 393 shared buffers hit). The guarded SQL rolls back all fixtures; plans and limits are recorded in `docs/PERFORMANCE.md`.
+
+Phase 03 delivers a publishable property catalog and UI foundation, not a populated commercial inventory. Licensed, verified source records must be supplied before the public discovery pages contain real listings. Sale/rental marketplace submission flows, automated source ingestion, condominium lifecycle, billing-based entitlement resolution and production media/licensing operations remain separate owner workflows/later phases. Hosted CI and production readiness remain unverified.
+
 ## Phase 01 — foundation implemented; local acceptance verified
 
 Date: 2026-11-30 (Asia/Manila). Hosted CI verification remains pending. Do not treat the hosted CI acceptance criterion as satisfied until its first successful GitHub run.

@@ -30,5 +30,56 @@ DB::transaction(function () {
     DB::table('user_roles')->whereIn('user_id', $users->pluck('id'))->delete();
     DB::table('user_roles')->insert($links);
     DB::table('account_sessions')->whereIn('user_id', $users->pluck('id'))->update(['revoked_at' => now()]);
+
+    // Explicit fake inventory exists only in this guarded browser database.
+    $owner = $users->firstWhere('email', 'owner@browser.example.test');
+    $type = DB::table('property_types')->where('key', 'house-and-lot')->value('id');
+    $regionId = DB::table('geography_regions')->where('name', 'Browser fixture region')->value('id')
+        ?? DB::table('geography_regions')->insertGetId(['name' => 'Browser fixture region']);
+    $cityId = DB::table('geography_cities')->where('name', 'Browser fixture city')->value('id')
+        ?? DB::table('geography_cities')->insertGetId(['region_id' => $regionId, 'name' => 'Browser fixture city']);
+    $sourceId = DB::table('property_sources')->where('name', 'Browser fixture source')->value('id')
+        ?? DB::table('property_sources')->insertGetId(['name' => 'Browser fixture source', 'website_url' => 'https://example.com', 'reuse_authorization' => 'Test-only browser fixture; no real listing data.']);
+    $propertyId = DB::table('properties')->where('canonical_reference', 'browser-fixture-property')->value('id');
+    if ($propertyId === null) {
+        $propertyId = DB::table('properties')->insertGetId([
+            'canonical_reference' => 'browser-fixture-property', 'slug' => 'browser-fixture-property', 'title' => 'Browser fixture property',
+            'property_type_id' => $type, 'lot_area' => 120, 'floor_area' => 80, 'bedrooms' => 2, 'bathrooms' => 1, 'created_by' => $owner->id,
+        ]);
+    }
+    if (! DB::table('property_locations')->where('property_id', $propertyId)->exists()) {
+        DB::table('property_locations')->insert([
+            'property_id' => $propertyId, 'region_id' => $regionId, 'city_id' => $cityId, 'coordinate_precision' => 'approximate',
+            'coordinate_confidence' => 0.8,
+            'private_point' => DB::raw('ST_SetSRID(ST_MakePoint(123.8854,10.3157),4326)::geography'),
+            'public_point' => DB::raw('ST_SnapToGrid(ST_SetSRID(ST_MakePoint(123.8854,10.3157),4326),0.02)'),
+        ]);
+    }
+    $listingId = DB::table('property_listings')->where('external_reference', 'browser-fixture-advertisement')->value('id');
+    if ($listingId === null) {
+        $listingId = DB::table('property_listings')->insertGetId([
+            'property_id' => $propertyId, 'source_id' => $sourceId, 'external_reference' => 'browser-fixture-advertisement',
+            'original_url' => 'https://example.com/browser-fixture', 'title' => 'Browser fixture listing',
+            'transaction_type' => 'sale', 'status' => 'published', 'asking_price_minor' => 150000000, 'resale' => true,
+            'last_checked_at' => now(), 'published_at' => now(), 'created_by' => $owner->id, 'verified_property_revision' => 1,
+        ]);
+    }
+    if (! DB::table('listing_verifications')->where('listing_id', $listingId)->exists()) {
+        DB::table('listing_verifications')->insert([
+            'listing_id' => $listingId, 'status' => 'verified', 'evidence_url' => 'https://example.com/browser-fixture',
+            'reason' => 'Test-only browser fixture verification.', 'reviewer_id' => $owner->id, 'property_revision' => 1, 'checked_at' => now(),
+        ]);
+    }
+    if (! DB::table('listing_price_history')->where('listing_id', $listingId)->exists()) {
+        DB::table('listing_price_history')->insert([
+            'listing_id' => $listingId, 'amount_minor' => 150000000, 'reason' => 'Test-only browser fixture price.', 'actor_id' => $owner->id,
+        ]);
+    }
+    if (! DB::table('listing_status_history')->where('listing_id', $listingId)->exists()) {
+        DB::table('listing_status_history')->insert([
+            'listing_id' => $listingId, 'previous_status' => null, 'status' => 'published',
+            'reason' => 'Test-only browser fixture publication.', 'actor_id' => $owner->id,
+        ]);
+    }
 });
 echo "Isolated browser fixtures initialized.\n";

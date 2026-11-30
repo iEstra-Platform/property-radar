@@ -9,3 +9,5 @@ Route::get('/ready', ReadinessController::class)->withoutMiddleware('throttle:ap
 
 require __DIR__.'/identity.php';
 require __DIR__.'/administration.php';
+
+require __DIR__.'/catalog.php';

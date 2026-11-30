@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Administration\Application\Audit;
+use App\Modules\Catalog\Application\CatalogConfiguration;
+use App\Modules\Catalog\Infrastructure\ExpireListings;
 use App\Modules\Identity\Application\AccountSessions;
 use App\Modules\Identity\Application\IdentityConfiguration;
 use App\Modules\Identity\Application\OwnerProtection;
@@ -44,4 +46,10 @@ Artisan::command('identity:bootstrap-owner {email} {--reason=}', function () {
 
         return 0;
     });
+});
+
+Schedule::job(new ExpireListings)->everyFifteenMinutes()->withoutOverlapping();
+Artisan::command('catalog:configure', function () {
+    app(CatalogConfiguration::class)->sync();
+    $this->info('Missing catalog definitions installed. Existing permission decisions preserved.');
 });

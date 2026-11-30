@@ -5,6 +5,11 @@ export interface PropertyCardData {
   title: string;
   location: string;
   priceLabel: string;
+  facts?: string;
+  source?: string;
+  checked?: string;
+  status?: string;
+  children?: import("react").ReactNode;
   image?: { src: string; alt: string };
 }
 export function PropertyCard({ property }: { property: PropertyCardData }) {
@@ -16,6 +21,8 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
           alt={property.image.alt}
           width={640}
           height={420}
+          sizes="(max-width: 680px) 100vw, (max-width: 1100px) 50vw, 33vw"
+          loading="lazy"
         />
       )}
       <div>
@@ -23,7 +30,15 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
           <Link href={property.href}>{property.title}</Link>
         </h3>
         <p>{property.location}</p>
-        <p>{property.priceLabel}</p>
+        <p className="property-price">{property.priceLabel}</p>
+        {property.facts && <p>{property.facts}</p>}
+        {property.status && <p>{property.status.replaceAll("_", " ")}</p>}
+        {property.source && (
+          <p className="property-provenance">
+            {property.source} · Last checked {property.checked ?? "unknown"}
+          </p>
+        )}
+        {property.children}
       </div>
     </article>
   );
