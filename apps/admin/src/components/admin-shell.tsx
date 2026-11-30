@@ -43,6 +43,7 @@ export function AdminShell({
             "Verification requests",
             "verification.read",
           ],
+          ["/marketplace/business-profiles", "Business profile verification", "verification.read"],
           ["/audit-logs", "Audit logs", "audit.read"],
           ["/reports", "Financial reports", "reporting.read"],
           ["/reports/transactions", "Payment transactions", "reporting.read"],

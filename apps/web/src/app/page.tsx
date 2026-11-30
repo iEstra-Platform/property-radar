@@ -1,4 +1,19 @@
 import { HomeTemplate } from "../components/templates/home-template";
-export default function Home() {
-  return <HomeTemplate />;
+import { getPublicData, type PublicDevelopment, type PublicListing } from "../services/public-data";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "PropertyRadar PH | Properties and condominium developments",
+  description: "Explore verified property listings and sourced condominium development information in the Philippines, starting with Cebu.",
+  alternates: { canonical: "/" },
+  openGraph: { title: "PropertyRadar PH", description: "Property listings and condominium development information, starting with Cebu.", url: "/", type: "website" },
+};
+
+export default async function Home() {
+  const [listings, foreclosures, developments] = await Promise.all([
+    getPublicData<PublicListing>("/properties?per_page=6"),
+    getPublicData<PublicListing>("/properties?foreclosed=1&per_page=4"),
+    getPublicData<PublicDevelopment>("/condos?per_page=6"),
+  ]);
+  return <HomeTemplate listings={listings.data} foreclosures={foreclosures.data} developments={developments.data.filter((item) => item.last_verified_at)} />;
 }

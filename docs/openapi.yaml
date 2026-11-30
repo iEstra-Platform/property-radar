@@ -3,7 +3,7 @@
   "info": {
     "title": "PropertyRadar PH API",
     "version": "2.0.0",
-    "description": "Shared identity, PropertyRadar and CondoRadar APIs, authorized ingestion, billing, and Phase 08 reporting foundations. See API.md for session, metric, export, and bounded pagination semantics."
+    "description": "Shared identity, PropertyRadar and CondoRadar APIs, authorized ingestion, billing, and Phase 08 reporting foundations. See API.md for session, metric, export, and bounded pagination semantics. Phase 09 adds consent-bound property inquiries, organization business portals, opt-in marketing preferences, reviewed service-provider profiles, and bounded public SEO feeds."
   },
   "servers": [
     {
@@ -11,49 +11,952 @@
     }
   ],
   "paths": {
-    "/billing/plans": {"get": {"operationId": "list_billing_plans", "summary": "List configured plan price versions", "responses": {"200": {"$ref": "#/components/responses/Success"}}}},
-    "/billing/account": {"get": {"operationId": "get_billing_account", "security": [{"sessionCookie": []}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}},
-    "/billing/checkout": {"post": {"operationId": "create_billing_checkout", "security": [{"sessionCookie": []}], "description": "Uses server-side plan price. Subscription activation requires a verified signed provider event.", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["price_id"], "properties": {"price_id": {"type": "string", "format": "ulid"}, "billing_account_id": {"type": "string", "format": "ulid"}}}}}}, "responses": {"201": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}, "429": {"$ref": "#/components/responses/Error"}}}},
-    "/billing/invoices": {"get": {"operationId": "list_billing_invoices", "security": [{"sessionCookie": []}], "parameters": [{"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 50}}, {"name": "cursor", "in": "query", "schema": {"type": "string", "maxLength": 2048}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}},
-    "/billing/payments": {"get": {"operationId": "list_billing_payments", "security": [{"sessionCookie": []}], "parameters": [{"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 50}}, {"name": "cursor", "in": "query", "schema": {"type": "string", "maxLength": 2048}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}},
-    "/admin/reports/overview": {"get": {"operationId": "get_admin_reporting_overview", "summary": "Read bounded platform and financial metrics", "security": [{"sessionCookie": []}], "parameters": [{"name": "from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "schema": {"type": "string", "format": "date"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
-    "/admin/reports/transactions": {"get": {"operationId": "list_admin_transactions", "summary": "Search and page billing transactions", "security": [{"sessionCookie": []}], "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100000}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "enum": [25, 50, 100]}}, {"name": "q", "in": "query", "schema": {"type": "string", "maxLength": 120}}, {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["pending", "confirmed", "failed", "reversed"]}}, {"name": "provider", "in": "query", "schema": {"type": "string", "maxLength": 40}}, {"name": "transaction_type", "in": "query", "schema": {"type": "string", "enum": ["charge", "refund", "chargeback", "adjustment"]}}, {"name": "from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "schema": {"type": "string", "format": "date"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
-    "/admin/reports/transactions/{id}": {"get": {"operationId": "get_admin_transaction_detail", "security": [{"sessionCookie": []}], "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "404": {"$ref": "#/components/responses/Error"}}}},
-    "/admin/reports/exports": {"get": {"operationId": "list_admin_report_exports", "security": [{"sessionCookie": []}], "parameters": [{"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100000}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "enum": [25, 50, 100]}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}}}, "post": {"operationId": "request_admin_report_export", "security": [{"sessionCookie": []}], "description": "Queues a CSV export with a default 30-day range (maximum 366 days). Requires reporting.export permission, recent authentication, and an administrative reason.", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["report_key", "reason"], "properties": {"report_key": {"type": "string", "enum": ["transactions", "failed-payments", "outstanding-invoices"]}, "from": {"type": "string", "format": "date"}, "to": {"type": "string", "format": "date"}, "q": {"type": "string", "maxLength": 120}, "status": {"type": "string"}, "provider": {"type": "string", "maxLength": 40}, "reason": {"type": "string", "minLength": 5, "maxLength": 500}}}}}}, "responses": {"202": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
-    "/admin/reports/exports/{id}/download": {"get": {"operationId": "download_admin_report_export", "security": [{"sessionCookie": []}], "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}], "responses": {"200": {"description": "Private CSV, available only to the requester or platform owner for 24 hours"}, "403": {"$ref": "#/components/responses/Error"}, "410": {"$ref": "#/components/responses/Error"}}}},
-    "/webhooks/paymongo": {"post": {"operationId": "receive_paymongo_webhook", "summary": "Verify, durably store, and enqueue PayMongo events", "responses": {"200": {"description": "Event stored or duplicate already received"}, "401": {"$ref": "#/components/responses/Error"}, "413": {"$ref": "#/components/responses/Error"}}}},
+    "/billing/plans": {
+      "get": {
+        "operationId": "list_billing_plans",
+        "summary": "List configured plan price versions",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          }
+        }
+      }
+    },
+    "/billing/account": {
+      "get": {
+        "operationId": "get_billing_account",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/billing/checkout": {
+      "post": {
+        "operationId": "create_billing_checkout",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Uses server-side plan price. Subscription activation requires a verified signed provider event.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "price_id"
+                ],
+                "properties": {
+                  "price_id": {
+                    "type": "string",
+                    "format": "ulid"
+                  },
+                  "billing_account_id": {
+                    "type": "string",
+                    "format": "ulid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/billing/invoices": {
+      "get": {
+        "operationId": "list_billing_invoices",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/billing/payments": {
+      "get": {
+        "operationId": "list_billing_payments",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/reports/overview": {
+      "get": {
+        "operationId": "get_admin_reporting_overview",
+        "summary": "Read bounded platform and financial metrics",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/reports/transactions": {
+      "get": {
+        "operationId": "list_admin_transactions",
+        "summary": "Search and page billing transactions",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "confirmed",
+                "failed",
+                "reversed"
+              ]
+            }
+          },
+          {
+            "name": "provider",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "transaction_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "charge",
+                "refund",
+                "chargeback",
+                "adjustment"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/reports/transactions/{id}": {
+      "get": {
+        "operationId": "get_admin_transaction_detail",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/reports/exports": {
+      "get": {
+        "operationId": "list_admin_report_exports",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "request_admin_report_export",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Queues a CSV export with a default 30-day range (maximum 366 days). Requires reporting.export permission, recent authentication, and an administrative reason.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "report_key",
+                  "reason"
+                ],
+                "properties": {
+                  "report_key": {
+                    "type": "string",
+                    "enum": [
+                      "transactions",
+                      "failed-payments",
+                      "outstanding-invoices"
+                    ]
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "q": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/reports/exports/{id}/download": {
+      "get": {
+        "operationId": "download_admin_report_export",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private CSV, available only to the requester or platform owner for 24 hours"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "410": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/webhooks/paymongo": {
+      "post": {
+        "operationId": "receive_paymongo_webhook",
+        "summary": "Verify, durably store, and enqueue PayMongo events",
+        "responses": {
+          "200": {
+            "description": "Event stored or duplicate already received"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/intelligence/calculators/{kind}": {
       "post": {
         "operationId": "calculate_investment_estimate",
         "summary": "Run a bounded deterministic property calculator",
         "description": "Inputs and monetary outputs use integer PHP minor units; rates use basis points. Results are estimates, not guarantees.",
-        "parameters": [{"name": "kind", "in": "path", "required": true, "schema": {"type": "string", "enum": ["mortgage", "equity", "acquisition", "rental"]}}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": {"type": "integer"}}}}},
-        "responses": {"200": {"$ref": "#/components/responses/Success"}, "422": {"$ref": "#/components/responses/Error"}, "429": {"$ref": "#/components/responses/Error"}}
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mortgage",
+                "equity",
+                "acquisition",
+                "rental"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/intelligence/listings/{id}/history": {
       "get": {
         "operationId": "get_listing_asking_price_history",
         "summary": "Get bounded asking-price observations and summary",
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 250}}, {"name": "cursor", "in": "query", "schema": {"type": "string", "maxLength": 2048}}],
-        "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 250
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
-    "/intelligence/comparables": {"get": {"operationId": "compare_listing_asking_prices", "summary": "Return bounded same-city asking-price comparables", "parameters": [{"name": "listing", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "minimum": 3, "maximum": 50}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
-    "/intelligence/market": {"get": {"operationId": "get_market_summary", "summary": "Read precomputed bounded market summaries", "parameters": [{"name": "from", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "required": true, "schema": {"type": "string", "format": "date"}}, {"name": "city", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "type", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "transaction", "in": "query", "required": true, "schema": {"type": "string", "enum": ["sale", "rent"]}}, {"name": "resolution", "in": "query", "schema": {"type": "string", "enum": ["day"]}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "422": {"$ref": "#/components/responses/Error"}}}},
-    "/intelligence/scores": {"get": {"operationId": "score_listing_profile", "summary": "Return versioned score, weights, evidence and gaps", "parameters": [{"name": "listing", "in": "query", "required": true, "schema": {"type": "string", "format": "ulid"}}, {"name": "profile", "in": "query", "required": true, "schema": {"type": "string"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}}}},
-    "/intelligence/assistant/search": {"post": {"operationId": "search_with_bounded_assistant_filters", "summary": "Parse a natural-language query into published Catalog/CondoRadar filters", "security": [{"sessionCookie": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["query"], "properties": {"query": {"type": "string", "minLength": 5, "maxLength": 500}}}}}}, "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}, "429": {"$ref": "#/components/responses/Error"}}}},
-    "/intelligence/saved-searches": {"get": {"operationId": "list_saved_searches", "security": [{"sessionCookie": []}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}}}, "post": {"operationId": "save_search", "security": [{"sessionCookie": []}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["name", "application", "filters", "alert_frequency"], "properties": {"name": {"type": "string", "maxLength": 120}, "application": {"type": "string", "enum": ["property", "condo"]}, "filters": {"type": "object"}, "alert_frequency": {"type": "string", "enum": ["immediate", "daily", "weekly", "off"]}}}}}}, "responses": {"201": {"$ref": "#/components/responses/Success"}, "401": {"$ref": "#/components/responses/Error"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}}},
-    "/intelligence/saved-searches/{id}": {"delete": {"operationId": "delete_saved_search", "security": [{"sessionCookie": []}], "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}], "responses": {"200": {"$ref": "#/components/responses/Success"}, "404": {"$ref": "#/components/responses/Error"}}}},
+    "/intelligence/comparables": {
+      "get": {
+        "operationId": "compare_listing_asking_prices",
+        "summary": "Return bounded same-city asking-price comparables",
+        "parameters": [
+          {
+            "name": "listing",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/intelligence/market": {
+      "get": {
+        "operationId": "get_market_summary",
+        "summary": "Read precomputed bounded market summaries",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "transaction",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sale",
+                "rent"
+              ]
+            }
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/intelligence/scores": {
+      "get": {
+        "operationId": "score_listing_profile",
+        "summary": "Return versioned score, weights, evidence and gaps",
+        "parameters": [
+          {
+            "name": "listing",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/intelligence/assistant/search": {
+      "post": {
+        "operationId": "search_with_bounded_assistant_filters",
+        "summary": "Parse a natural-language query into published Catalog/CondoRadar filters",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "query"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/intelligence/saved-searches": {
+      "get": {
+        "operationId": "list_saved_searches",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "save_search",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "application",
+                  "filters",
+                  "alert_frequency"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "application": {
+                    "type": "string",
+                    "enum": [
+                      "property",
+                      "condo"
+                    ]
+                  },
+                  "filters": {
+                    "type": "object"
+                  },
+                  "alert_frequency": {
+                    "type": "string",
+                    "enum": [
+                      "immediate",
+                      "daily",
+                      "weekly",
+                      "off"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/intelligence/saved-searches/{id}": {
+      "delete": {
+        "operationId": "delete_saved_search",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/admin/ingestion/{resource}": {
       "get": {
         "operationId": "list_ingestion_resource",
         "summary": "Search a bounded ingestion administration grid",
         "description": "Requires a verified privileged MFA session and ingestion.read. Supported resources include sources, schedules, runs, failed-jobs, raw-records, extraction-review, duplicates, conflicts, verification-queue, ai-usage, ai-budgets and source-health. Pages are bounded and omit full counts.",
-        "security": [{"sessionCookie": []}],
-        "parameters": [{"name": "resource", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 1000}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "enum": [25, 50, 100]}}],
-        "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/admin/ingestion/sources": {
@@ -61,8 +964,22 @@
         "operationId": "register_ingestion_source",
         "summary": "Register a disabled source for permission review",
         "description": "Requires ingestion.manage and recent authentication. Source remains disabled until permission evidence and an allowed scope are reviewed.",
-        "security": [{"sessionCookie": []}],
-        "responses": {"201": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/admin/ingestion/sources/{id}/permission-review": {
@@ -70,9 +987,33 @@
         "operationId": "review_ingestion_source_permission",
         "summary": "Record source permission evidence",
         "description": "Requires ingestion.verify, recent authentication, an HTTPS evidence URL, and an administrative reason. Authorizing permission does not enable collection.",
-        "security": [{"sessionCookie": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}],
-        "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/admin/ingestion/candidates/{id}/review": {
@@ -80,9 +1021,33 @@
         "operationId": "review_ingestion_candidate",
         "summary": "Approve or reject a staged candidate",
         "description": "Requires ingestion.verify, recent authentication and a reason. Review does not publish or merge the candidate.",
-        "security": [{"sessionCookie": []}],
-        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}],
-        "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
       }
     },
     "/health": {
@@ -5274,6 +6239,612 @@
           },
           "429": {
             "description": "Validation, authorization or safe server error; see API.md."
+          }
+        }
+      }
+    },
+    "/properties/listings/{id}/inquiries": {
+      "post": {
+        "operationId": "create_property_inquiry",
+        "summary": "Send an inquiry to a published listing organization",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message",
+                  "consent"
+                ],
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 3000
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/account/marketing-consents": {
+      "get": {
+        "operationId": "get_marketing_consents",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "update_marketing_consents",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "consents",
+                  "policy_version"
+                ],
+                "properties": {
+                  "consents": {
+                    "type": "object",
+                    "required": [
+                      "property_newsletter",
+                      "new_projects",
+                      "price_changes",
+                      "market_reports"
+                    ],
+                    "additionalProperties": {
+                      "type": "boolean"
+                    }
+                  },
+                  "policy_version": {
+                    "type": "string",
+                    "const": "2026-12-01"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/marketplace/service-providers": {
+      "get": {
+        "operationId": "list_verified_service_providers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/organizations/{id}/portal/profile": {
+      "get": {
+        "operationId": "get_business_profile",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "save_business_profile_for_review",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "description": "Requires organization ownership, recent authentication, and an audit reason. A profile edit returns to pending review.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/organizations/{id}/portal/listings": {
+      "get": {
+        "operationId": "list_broker_organization_listings",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/organizations/{id}/portal/inquiries": {
+      "get": {
+        "operationId": "list_organization_inquiries",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/organizations/{id}/portal/inquiries/{inquiry}": {
+      "get": {
+        "operationId": "get_consented_organization_inquiry",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "inquiry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "update_organization_inquiry_status",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          },
+          {
+            "name": "inquiry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "description": "Requires organization permission, recent authentication, and an audit reason.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/marketplace/business-profiles": {
+      "get": {
+        "operationId": "admin_list_business_profiles",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "pending_review",
+                "published",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "display_name",
+                "slug",
+                "status",
+                "organization",
+                "type",
+                "verification_status",
+                "updated_at"
+              ]
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/admin/marketplace/business-profiles/{profile}/review": {
+      "patch": {
+        "operationId": "admin_review_business_profile",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "reason"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "published",
+                      "rejected"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
           }
         }
       }

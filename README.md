@@ -1,6 +1,6 @@
 # PropertyRadar PH
 
-Unified PropertyRadar and CondoRadar platform, beginning in Cebu. Phases 01–03 establish application foundations, shared identity and platform administration, and the property discovery/catalog foundation. Production property inventory and paid functionality are not bundled as demo data.
+Unified PropertyRadar and CondoRadar platform, beginning in Cebu. Phases 01–09 establish shared application foundations and public/product workflows; implementation status and launch blockers are tracked in `docs/IMPLEMENTATION_PROGRESS.md`. Production property inventory and paid functionality are not bundled as demo data.
 
 ## Local setup
 

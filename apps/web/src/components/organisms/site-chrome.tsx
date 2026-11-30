@@ -6,12 +6,20 @@ export function Header() {
         PropertyRadar <span>PH</span>
       </Link>
       <nav aria-label="Main navigation">
-        <Link href="/properties">Browse properties</Link>
-        <Link href="/condos">New developments</Link>
+        <Link href="/properties">Properties</Link>
+        <Link href="/condos">Condominiums</Link>
+        <Link href="/properties/foreclosed">Foreclosures</Link>
+        <Link href="/intelligence/market">Market insights</Link>
         <Link href="/intelligence/calculators">Calculators</Link>
-        <Link href="/intelligence/market">Market activity</Link>
-        <Link href="/pricing">Plans and pricing</Link>
-        <Link href="/account">Account</Link>
+        <details className="site-account-menu">
+          <summary>More</summary>
+          <div>
+            <Link href="/account/saved-properties">Saved properties</Link>
+            <Link href="/account/saved-searches">Alerts</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/account">Account</Link>
+          </div>
+        </details>
       </nav>
     </header>
   );
@@ -26,6 +34,8 @@ export function Footer() {
       <nav aria-label="Footer navigation">
         <Link href="/properties">PropertyRadar</Link>
         <Link href="/condos">CondoRadar</Link>
+        <Link href="/marketplace">Property services</Link>
+        <Link href="/pricing">Pricing</Link>
         <Link href="/intelligence/calculators">Calculators</Link>
       </nav>
       <small>

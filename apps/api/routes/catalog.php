@@ -4,6 +4,7 @@ use App\Modules\Administration\Presentation\CatalogAdminController as AdminContr
 use App\Modules\Administration\Presentation\CatalogBulkController;
 use App\Modules\Catalog\Presentation\LookupController;
 use App\Modules\Catalog\Presentation\MediaController;
+use App\Modules\Marketplace\Presentation\PublicMarketplaceController;
 use App\Modules\PropertyRadar\Presentation\DiscoveryController as PublicController;
 use App\Support\Http\ApiResponse;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,7 @@ Route::prefix('properties')->group(function () {
     Route::get('media/{id}/{size}', [MediaController::class, 'image'])->whereUlid('id');
     Route::get('listings/{id}/price-history', [PublicController::class, 'history'])->whereUlid('id');
     Route::middleware(['auth:sanctum', 'identity.session', 'verified'])->group(function () {
+        Route::post('listings/{id}/inquiries', [PublicMarketplaceController::class, 'inquire'])->whereUlid('id')->middleware('throttle:security');
         Route::get('saved', [PublicController::class, 'saved']);
         Route::post('{id}/save', [PublicController::class, 'save'])->whereUlid('id')->middleware('throttle:security');
         Route::delete('{id}/save', [PublicController::class, 'unsave'])->whereUlid('id')->middleware('throttle:security');

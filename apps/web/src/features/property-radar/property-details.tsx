@@ -13,7 +13,7 @@ import type {
   PropertyMedia,
   PropertyListing,
 } from "@propertyradar/shared-types";
-import { Button } from "../../components/atoms";
+import { Button, Checkbox } from "../../components/atoms";
 import { RequestForm } from "../account/request-form";
 function checked(value: string | null): string {
   return value
@@ -44,7 +44,7 @@ export function PropertyDetails({ slug }: { slug: string }) {
   const params = useSearchParams();
   const listing = params.get("listing");
   const result = useApiData<
-    ApiSuccess<PropertyDetail & { media_next_cursor?: string | null }>
+    ApiSuccess<PropertyDetail & { media_next_cursor?: string | null; inquiry_available?: boolean }>
   >(
     `/properties/${encodeURIComponent(slug)}${listing ? `?listing=${encodeURIComponent(listing)}` : ""}`,
   );
@@ -67,7 +67,7 @@ export function PropertyDetails({ slug }: { slug: string }) {
 function PropertyContent({
   property: p,
 }: {
-  property: PropertyDetail & { media_next_cursor?: string | null };
+  property: PropertyDetail & { media_next_cursor?: string | null; inquiry_available?: boolean };
 }) {
   const session = useSession();
   const [feedback, setFeedback] = useState("");
@@ -75,6 +75,8 @@ function PropertyContent({
   const [extra, setExtra] = useState<PropertyMedia[]>([]);
   const [next, setNext] = useState(p.media_next_cursor ?? null);
   const [history, setHistory] = useState(false);
+  const [inquiryText, setInquiryText] = useState("");
+  const [inquiryConsent, setInquiryConsent] = useState(false);
   const signedIn =
     !!session.session?.authenticated &&
     !session.session.mfa_required &&
@@ -330,6 +332,21 @@ function PropertyContent({
               </p>
             )}
           </section>
+          {p.inquiry_available && <section aria-labelledby="property-inquiry-heading">
+            <h2 id="property-inquiry-heading">Ask about this listing</h2>
+            {signedIn ? <form onSubmit={async (event) => {
+              event.preventDefault(); setBusy(true);
+              try {
+                await api(`/properties/listings/${p.id}/inquiries`, { method: "POST", body: JSON.stringify({ message: inquiryText, consent: inquiryConsent }) });
+                setInquiryText(""); setInquiryConsent(false); setFeedback("Your inquiry was sent to the listing organization.");
+              } catch (error) { setFeedback(errorMessage(error)); } finally { setBusy(false); }
+            }}>
+              <label htmlFor="listing-inquiry-message">Your message</label>
+              <textarea id="listing-inquiry-message" className="control" required minLength={10} maxLength={3000} value={inquiryText} onChange={(event) => setInquiryText(event.target.value)} />
+              <label className="inquiry-consent"><Checkbox checked={inquiryConsent} onChange={(event) => setInquiryConsent(event.target.checked)} required /><span>I consent to share my account name, email address, and message with this listing organization for a response. This information will not be shared with other organizations.</span></label>
+              <Button type="submit" disabled={busy || !inquiryConsent}>Send inquiry</Button>
+            </form> : <p><Link href={`/login?returnTo=${encodeURIComponent(`/properties/${p.slug}?listing=${p.id}`)}`}>Sign in with a verified email</Link> to contact this listing organization.</p>}
+          </section>}
           <section>
             <h2>Save and compare</h2>
             {signedIn ? (

@@ -518,3 +518,28 @@ nav a:hover {
 .developer-project-list article span,.saved-development-list article span{color:var(--color-muted);}
 @media(max-width:900px){.condo-layout{grid-template-columns:220px minmax(0,1fr);}.condo-grid{grid-template-columns:1fr;}}
 @media(max-width:680px){.condo-heading{display:block;}.condo-layout{grid-template-columns:1fr;}.condo-filters{grid-template-columns:1fr 1fr;column-gap:var(--space-md);}.condo-filters>label:nth-child(1){grid-column:1/-1;}.condo-filters>#condo-query{grid-column:1/-1;}.condo-filter-lookup{min-width:0;}.condo-overview,.development-overview{grid-template-columns:1fr;gap:var(--space-sm);}.development-records{grid-template-columns:1fr;}.developer-project-list article,.saved-development-list article{align-items:flex-start;flex-direction:column;gap:var(--space-xs);}.condo-card-actions{flex-wrap:wrap;}}
+
+.site-header nav { align-items: center; flex-wrap: wrap; }
+.site-account-menu { position: relative; font-size: var(--text-small); }
+.site-account-menu summary { cursor: pointer; color: var(--color-primary); }
+.site-account-menu > div { position: absolute; z-index: 5; right: 0; top: calc(100% + .5rem); min-width: 190px; display: grid; gap: .25rem; padding: .65rem; background: var(--color-surface); border: 1px solid var(--color-border); }
+.site-account-menu > div a { padding: .45rem; }
+.home-data-section { padding: var(--space-xl); border-bottom: var(--border); }
+.home-data-section .section-heading { display:flex; align-items:end; justify-content:space-between; gap:var(--space-md); margin-bottom:var(--space-lg); }
+.home-data-section .section-heading h2 { margin:0; }
+.home-development-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-md); }
+.home-development-list article { min-width:0; border-top:1px solid var(--color-border); padding:var(--space-md) 0; }
+.home-development-list h3 { font-size:1.2rem; margin:.2rem 0; }
+.home-development-list p:last-child { color:var(--color-secondary); font-size:.875rem; }
+.property-detail aside form { display:grid; gap:var(--space-sm); }
+.property-detail textarea.control { min-height:130px; resize:vertical; }
+.inquiry-consent { display:flex; align-items:flex-start; gap:.5rem; font-size:.875rem; }
+.inquiry-consent input { margin-top:.35rem; }
+@media(max-width:680px) {
+  .site-header { align-items:flex-start; flex-direction:column; padding:var(--space-md); }
+  .site-header nav { width:100%; gap:.7rem 1rem; }
+  .site-header nav > a { white-space:nowrap; }
+  .site-account-menu > div { left:0; right:auto; }
+  .home-data-section .section-heading { align-items:flex-start; flex-direction:column; }
+  .home-development-list { grid-template-columns:1fr; }
+}

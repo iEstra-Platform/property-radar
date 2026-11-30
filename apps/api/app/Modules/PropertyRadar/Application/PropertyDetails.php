@@ -24,6 +24,7 @@ final class PropertyDetails
             $q->where('l.public_id', $request->input('listing'));
         }
         $listing = $q->orderByDesc('l.published_at')->orderByDesc('l.id')->select(['l.id', 'l.public_id', 'l.title', 'l.description', 'l.asking_price_minor', 'l.currency', 'l.transaction_type', 'l.status', 'l.original_url', 'l.foreclosed', 'l.bank_acquired', 'l.government_acquired', 'l.resale', 'l.distressed', 'l.distress_evidence_url', 'l.last_checked_at', 'l.expires_at', 'p.id as property_internal', 'p.public_id as property_id', 'p.slug', 'p.title as property_title', 'p.lot_area', 'p.floor_area', 'p.bedrooms', 'p.bathrooms', 't.name as property_type', 's.name as source', 'c.name as city', 'b.name as barangay', 'loc.coordinate_precision'])
+            ->selectRaw("EXISTS (SELECT 1 FROM organizations o WHERE o.id=l.organization_id AND o.status='active') AS inquiry_available")
             ->selectRaw('ST_X(loc.public_point) AS longitude, ST_Y(loc.public_point) AS latitude')->firstOrFail();
         $media = DB::table('property_media')->where('property_id', $listing->property_internal)->where('status', 'ready')->orderBy('sort_order')->orderBy('id')->cursorPaginate(8, ['id', 'public_id', 'alt', 'sort_order']);
         $listing->media_next_cursor = $media->nextCursor()?->encode();
