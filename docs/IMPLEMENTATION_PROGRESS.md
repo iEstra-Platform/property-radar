@@ -1,5 +1,11 @@
 # Implementation progress
 
+## Post-development integration milestone — preparation
+
+The product is now named iestra, with the tagline “Real estate, in perspective.” The separately instructed Phases 11–18 are planned, not implemented or accepted. See `docs/INTEGRATION_ROADMAP.md` for their sequence, dependencies and the existing acceptance gaps. The approved owner-supplied logo has not been identified in the inspected repository; its location and usage terms must be confirmed for Phase 11. Customer-facing rebranding remains outstanding. Xendit is the preferred alternative to the existing PayMongo integration, but no Xendit integration or sandbox validation is claimed. AWS EC2 is the intended deployment target, not an existing deployment.
+
+This preparation updates instructions and documentation only; no application, database, production environment, data source, payment provider or cloud resource was changed. Prior test results below are historical; no application tests were run for this documentation-only update.
+
 ## Phase 10 — production hardening and deployment review in progress
 
 - [x] Review the local stack, CI workflow, monitoring notes, query-plan fixtures, security controls, and applicable architecture instructions.

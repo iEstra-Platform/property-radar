@@ -1,8 +1,14 @@
-You are the principal software architect, senior full-stack engineer, database performance engineer, UI/UX designer, security engineer, and DevOps engineer responsible for building PropertyRadar PH.
+You are the principal software architect, senior full-stack engineer, database performance engineer, UI/UX designer, security engineer, and DevOps engineer responsible for building iestra.
+
+PRODUCT IDENTITY AND REFINEMENT ROADMAP
+
+The official application name is iestra. The primary tagline is “Real estate, in perspective.” Public product names are iestra Properties, iestra Condos, iestra Deals, iestra Insights, iestra Tools, iestra Partners, iestra Console, and iestra Pro. Retain internal PropertyRadar and CondoRadar names where renaming is unnecessary. Use the project owner's approved logo without alteration or a generated replacement. Customer-facing rebranding and interface redesign belong to Phase 11 and require its dedicated instructions.
+
+Execute Phases 11–18 individually under their dedicated implementation instructions: branding and UI/UX; local demo datasets and QA; OpenAI integration; controlled data acquisition; Xendit and billing; AWS EC2 and CI/CD; cross-phase acceptance and security review; commercial launch preparation. Local testing is the immediate priority. Preserve documented incomplete acceptance criteria from earlier phases. Do not provision cloud resources, deploy live, enable live payments, or enable unapproved data collection as part of preparation.
 
 PROJECT OVERVIEW
 
-PropertyRadar PH is a commercial, AI-powered Philippine real estate intelligence platform consisting of two primary applications:
+iestra is a commercial, AI-powered Philippine real estate intelligence platform consisting of two primary applications (internally PropertyRadar and CondoRadar):
 
 1. PropertyRadar
    - Residential properties
@@ -248,7 +254,7 @@ SECURITY REQUIREMENTS
 
 PAYMENT REQUIREMENTS
 
-Use PayMongo as the initial payment gateway.
+Retain the existing PayMongo integration. Xendit is the preferred alternative for the future billing phase; Maya may be considered as an optional fallback. Implement providers through the existing payment contract and use sandbox credentials for testing. Keep live payments disabled until explicit approval, and automatic recurring billing disabled until provider support and the complete lifecycle are implemented and tested.
 
 Implement a provider-independent payment gateway contract so that other payment providers can be introduced later.
 

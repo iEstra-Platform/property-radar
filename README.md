@@ -1,6 +1,6 @@
-# PropertyRadar PH
+# iestra
 
-Unified PropertyRadar and CondoRadar platform, beginning in Cebu. Phases 01–09 establish shared application foundations and public/product workflows; Phase 10 hardening and production readiness are in progress. Implementation status and launch blockers are tracked in `docs/IMPLEMENTATION_PROGRESS.md`. Production property inventory and paid functionality are not bundled as demo data.
+Real estate, in perspective. iestra unifies the internally named PropertyRadar and CondoRadar applications, beginning in Cebu. Phases 01–09 establish shared application foundations and public/product workflows; Phase 10 hardening and production readiness are in progress. The next phases are described in [the integration roadmap](docs/INTEGRATION_ROADMAP.md) and require separate instructions. Implementation status and launch blockers are tracked in `docs/IMPLEMENTATION_PROGRESS.md`. Production property inventory and paid functionality are not bundled as demo data. Customer-facing rebranding is planned for Phase 11.
 
 ## Local setup
 
