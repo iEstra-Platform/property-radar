@@ -3,7 +3,7 @@
   "info": {
     "title": "PropertyRadar PH API",
     "version": "2.0.0",
-    "description": "Shared identity, platform administration and the PropertyRadar catalog. See API.md for authorization, session and pagination semantics. Configured values are authoritative. CondoRadar API shares the catalog and geography, and exposes bounded discovery and permission-protected administration."
+    "description": "Shared identity, PropertyRadar and CondoRadar catalog APIs, plus permission-gated authorized ingestion administration. See API.md for session, source permission, evidence and bounded pagination semantics."
   },
   "servers": [
     {
@@ -11,6 +11,45 @@
     }
   ],
   "paths": {
+    "/admin/ingestion/{resource}": {
+      "get": {
+        "operationId": "list_ingestion_resource",
+        "summary": "Search a bounded ingestion administration grid",
+        "description": "Requires a verified privileged MFA session and ingestion.read. Supported resources include sources, schedules, runs, failed-jobs, raw-records, extraction-review, duplicates, conflicts, verification-queue, ai-usage, ai-budgets and source-health. Pages are bounded and omit full counts.",
+        "security": [{"sessionCookie": []}],
+        "parameters": [{"name": "resource", "in": "path", "required": true, "schema": {"type": "string"}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 1000}}, {"name": "per_page", "in": "query", "schema": {"type": "integer", "enum": [25, 50, 100]}}],
+        "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/admin/ingestion/sources": {
+      "post": {
+        "operationId": "register_ingestion_source",
+        "summary": "Register a disabled source for permission review",
+        "description": "Requires ingestion.manage and recent authentication. Source remains disabled until permission evidence and an allowed scope are reviewed.",
+        "security": [{"sessionCookie": []}],
+        "responses": {"201": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/admin/ingestion/sources/{id}/permission-review": {
+      "post": {
+        "operationId": "review_ingestion_source_permission",
+        "summary": "Record source permission evidence",
+        "description": "Requires ingestion.verify, recent authentication, an HTTPS evidence URL, and an administrative reason. Authorizing permission does not enable collection.",
+        "security": [{"sessionCookie": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}],
+        "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+      }
+    },
+    "/admin/ingestion/candidates/{id}/review": {
+      "post": {
+        "operationId": "review_ingestion_candidate",
+        "summary": "Approve or reject a staged candidate",
+        "description": "Requires ingestion.verify, recent authentication and a reason. Review does not publish or merge the candidate.",
+        "security": [{"sessionCookie": []}],
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "ulid"}}],
+        "responses": {"200": {"$ref": "#/components/responses/Success"}, "403": {"$ref": "#/components/responses/Error"}, "422": {"$ref": "#/components/responses/Error"}}
+      }
+    },
     "/health": {
       "get": {
         "operationId": "get_health",

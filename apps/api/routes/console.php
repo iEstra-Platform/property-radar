@@ -7,9 +7,11 @@ use App\Modules\Identity\Application\AccountSessions;
 use App\Modules\Identity\Application\IdentityConfiguration;
 use App\Modules\Identity\Application\OwnerProtection;
 use App\Modules\Identity\Infrastructure\User;
+use App\Modules\Ingestion\Infrastructure\CollectSourceRun;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 
 Schedule::command('horizon:snapshot')->everyFiveMinutes()->withoutOverlapping();
 
@@ -49,6 +51,16 @@ Artisan::command('identity:bootstrap-owner {email} {--reason=}', function () {
 });
 
 Schedule::job(new ExpireListings)->everyFifteenMinutes()->withoutOverlapping();
+Schedule::call(function () {
+    DB::transaction(function () {
+        $sources = DB::table('ingestion_sources')->where('enabled', true)->where('reuse_permission_status', 'authorized')->whereNotNull('permission_reviewed_at')->whereNull('paused_at')->where(fn ($query) => $query->whereNull('next_run_at')->orWhere('next_run_at', '<=', now()))->where(fn ($query) => $query->whereNull('circuit_open_until')->orWhere('circuit_open_until', '<=', now()))->orderBy('next_run_at')->orderBy('id')->limit(50)->lockForUpdate()->get();
+        foreach ($sources as $source) {
+            $runId = DB::table('ingestion_runs')->insertGetId(['public_id' => strtolower((string) Str::ulid()), 'source_id' => $source->id, 'status' => 'queued', 'trigger_type' => 'schedule', 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('ingestion_sources')->where('id', $source->id)->update(['next_run_at' => now()->addMinutes($source->collection_frequency_minutes), 'updated_at' => now()]);
+            CollectSourceRun::dispatch($runId);
+        }
+    });
+})->name('ingestion-source-scheduler')->everyMinute()->withoutOverlapping();
 Artisan::command('catalog:configure', function () {
     app(CatalogConfiguration::class)->sync();
     $this->info('Missing catalog definitions installed. Existing permission decisions preserved.');

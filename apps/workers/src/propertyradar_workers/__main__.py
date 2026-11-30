@@ -1,5 +1,9 @@
 """Bounded, signal-aware worker heartbeat; no unapproved scraping or AI calls."""
+
 import argparse
+import base64
+import binascii
+import json
 import logging
 import os
 import signal
@@ -9,8 +13,13 @@ import time
 from redis import Redis
 from redis.exceptions import RedisError
 
+from propertyradar_workers.adapters import AdapterError, AdapterRegistry
+
 HEARTBEAT_KEY = "propertyradar:workers:heartbeat"
 HEARTBEAT_TTL = 90
+EXTRACTION_QUEUE = "propertyradar:ingestion:extract"
+EXTRACTION_RESULTS = "propertyradar:ingestion:extract:results"
+MAX_TASK_BYTES = 3 * 1024 * 1024
 
 
 def healthy(client: Redis) -> bool:
@@ -25,9 +34,33 @@ def run(client: Redis, stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             client.set(HEARTBEAT_KEY, str(time.time()), ex=HEARTBEAT_TTL)
+            task = client.brpop(EXTRACTION_QUEUE, timeout=1) if not stop.is_set() else None
+            if task is not None:
+                process_task(client, task[1])
         except RedisError:
             logging.error("Worker heartbeat unavailable; retrying.")
-        stop.wait(20)
+        stop.wait(19)
+
+
+def process_task(client: Redis, payload: bytes | str) -> None:
+    task_id = "unknown"
+    try:
+        if len(payload) > MAX_TASK_BYTES:
+            raise AdapterError("Extraction task exceeds the configured size limit.")
+        task = json.loads(payload)
+        task_id = str(task.get("task_id", "unknown"))[:100]
+        content = base64.b64decode(task["content_base64"], validate=True)
+        records = AdapterRegistry.standard().extract(
+            str(task["adapter_type"]), content, task.get("config", {})
+        )
+        response = {"task_id": task_id, "status": "completed", "records": records}
+    except (AdapterError, KeyError, TypeError, ValueError, binascii.Error, json.JSONDecodeError):
+        response = {
+            "task_id": task_id,
+            "status": "failed",
+            "error": "Extraction input was invalid or unsupported.",
+        }
+    client.lpush(EXTRACTION_RESULTS, json.dumps(response, separators=(",", ":")))
 
 
 def main() -> int:

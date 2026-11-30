@@ -12,3 +12,4 @@ require __DIR__.'/administration.php';
 
 require __DIR__.'/catalog.php';
 require __DIR__.'/condoradar.php';
+require __DIR__.'/ingestion.php';

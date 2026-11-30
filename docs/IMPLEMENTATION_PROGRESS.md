@@ -1,5 +1,25 @@
 # Implementation progress
 
+## Phase 05 — authorized ingestion and automation in progress
+
+- [x] Review Phase 01–04 modular boundaries, Laravel queue/scheduler, Python worker, permissions, audit, and existing Catalog/CondoRadar entities.
+- [x] Build disabled-by-default source registry with rights/config review and source-specific schedules.
+- [x] Implement bounded HTTPS REST/CSV collection, durable recoverable runs, conditional requests, source locks, content hashing, and idempotent raw capture.
+- [x] Implement deterministic field mapping, append-only provenance, validation/review, conservative duplicate/conflict queues, and reasoned decisions without automatic merge/publication.
+- [x] Add provider-independent AI extraction contract and enforce configurable daily/monthly budgets before provider calls.
+- [x] Add permission-gated MUI X operational pages for source health, schedules, runs, raw evidence, verification, duplicates/conflicts, failed jobs, and AI usage/budgets.
+- [x] Add permission, disabled-by-default, bounded-pagination, audited-review, idempotent-capture and provenance integration tests; pass PHP lint/static analysis, frontend lint/type checks/builds and bounded Python adapter tests.
+- [ ] Add queue recovery/dead-letter and adversarial source network tests; document representative query plans at realistic volume.
+- [x] Document operator onboarding, adapter development limits, API, architecture, security, performance, OpenAPI, ADR and progress.
+
+### Phase 05 acceptance and current limitations
+
+Implemented foundations are intentionally not yet a production autonomous data-discovery service. No candidate sources are contacted and all newly registered sources are disabled. The Laravel collector currently permits only reviewed REST/CSV sources; Python provides bounded parsers for REST JSON, RSS, HTML metadata, PDF, Excel, CSV and verified webhook payloads, but the Python result queue is not yet dispatched/consumed by Laravel. Browser automation, secure manual document upload/object storage, partner webhook signature integration, and source-specific checkpoint recovery beyond ETag/Last-Modified are pending. AI has provider/budget/evidence contracts but no provider is configured or invoked. Candidate approval only approves a staged candidate; reversible Catalog/CondoRadar merge and publication actions are not implemented. Raw evidence is append-only and configurable retention/expiry and dead-letter management remain pending. Phase 05 must remain in progress until those workflows and their tests are complete.
+
+No candidate source is presumed accessible or commercially reusable. Source candidates remain disabled until an administrator supplies evidence of permission, allowed scope, and any required configuration reference. No production data collection is enabled by this phase work.
+
+Local Phase 05 verification: Laravel/PostgreSQL/PostGIS suite passed 67 tests and 859 assertions; targeted Ingestion tests passed source permission, privilege, pagination, audit, duplicate review, raw idempotency and provenance checks. Composer Pint and Larastan level 6 passed. `pnpm check` passed design-token validation, ESLint, workspace TypeScript, 14 frontend tests, and production builds for both apps. Worker Ruff and 6 parser/task tests passed; pip-audit found no known third-party vulnerabilities after updating pypdf to 7.2.0 (the unpublished local worker package is not available on PyPI for audit). OpenAPI JSON parsed successfully. Browser flows, ingestion-specific EXPLAIN ANALYZE and several unfinished workflows below remain outstanding.
+
 ## Phase 04 — CondoRadar implementation in progress
 
 - [x] Review Phase 01–03 architecture and establish CondoRadar ownership over shared Catalog and Geography references.

@@ -6,6 +6,7 @@ use App\Modules\CondoRadar\Infrastructure\RefreshDevelopmentSummary;
 use App\Modules\Identity\Domain\SecurityAudit;
 use App\Modules\Identity\Infrastructure\User;
 use App\Support\Http\ApiResponse;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,7 @@ final class AdministrationController
             $query->where($search, 'ilike', '%'.addcslashes($data['q'], '%_\\').'%');
         }
         if (! empty($data['status'])) {
-            abort_unless($status, 422);
+            abort_unless($status !== null, 422);
             $query->where($status, $data['status']);
         }
         $created = ['sources' => 'condo_sources.created_at', 'developers' => 'condo_developers.created_at', 'developments' => 'd.created_at', 'towers' => 't.created_at', 'unit-types' => 'u.created_at', 'offers' => 'o.created_at', 'promotions' => 'p.created_at', 'payment-schedules' => 'p.created_at', 'construction-updates' => 'u.created_at', 'turnover-schedules' => 't.created_at', 'regulatory-documents' => 'd.created_at', 'verification-records' => 'r.created_at'][$resource];
@@ -121,7 +122,7 @@ final class AdministrationController
         $public = DB::transaction(function () use ($table, $data, $id, $actor, $resource, $reason, &$before) {
             if ($id) {
                 $row = DB::table($table)->where('public_id', $id)->lockForUpdate()->first();
-                abort_unless($row, 404);
+                abort_unless($row !== null, 404);
                 $before = (array) $row;
                 DB::table($table)->where('id', $row->id)->update($data + ['updated_at' => now()]);
                 $public = $id;
@@ -163,6 +164,7 @@ final class AdministrationController
         return ApiResponse::success(['id' => $public, 'message' => 'Saved.'], $id ? 200 : 201);
     }
 
+    /** @return array{0:Builder,1:array<string,string>,2:string,3:?string} */
     private function resource(string $resource): array
     {
         return match ($resource) {
