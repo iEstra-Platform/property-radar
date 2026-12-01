@@ -39,14 +39,15 @@ final class IdentitySeeder
         if ($roles->count() !== count(array_unique($personas))) {
             throw new RuntimeException('Required configured identity roles are missing.');
         }
-        $emails = array_map(fn ($name) => $name.'@demo.example.test', array_keys($personas));
+        $namespace = DB::table('demo_seed_batches')->where('id', '<>', $batch)->exists() ? '+'.substr($batch, -8) : '';
+        $emails = array_map(fn ($name) => $name.$namespace.'@demo.example.test', array_keys($personas));
         if (DB::table('users')->whereIn('email', $emails)->exists()) {
             throw new RuntimeException('A proposed demo email already exists; no account was overwritten.');
         }
 
         $credentials = [];
         foreach ($personas as $name => $role) {
-            $email = $name.'@demo.example.test';
+            $email = $name.$namespace.'@demo.example.test';
             $password = 'Iestra-'.bin2hex(random_bytes(16)).'!aA1';
             $user = new User;
             $user->forceFill([

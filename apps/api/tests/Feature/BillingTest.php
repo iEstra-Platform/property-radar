@@ -103,6 +103,7 @@ final class BillingTest extends TestCase
         $version = DB::table('billing_plan_versions as v')->join('billing_plans as p', 'p.id', '=', 'v.plan_id')->where('p.code', 'investor-pro')->where('v.interval', 'month')->first(['v.id', 'v.amount_minor', 'v.currency']);
         $subscriptionId = DB::table('billing_subscriptions')->insertGetId(['billing_account_id' => $accountId, 'plan_version_id' => $version->id, 'status' => 'pending_activation', 'created_at' => now(), 'updated_at' => now()]);
         $invoiceId = DB::table('billing_invoices')->insertGetId(['invoice_number' => 'PR-TEST-001', 'billing_account_id' => $accountId, 'subscription_id' => $subscriptionId, 'plan_version_id' => $version->id, 'status' => 'open', 'currency' => 'PHP', 'subtotal_minor' => $version->amount_minor, 'total_minor' => $version->amount_minor, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('billing_payment_attempts')->insert(['invoice_id' => $invoiceId, 'provider' => 'paymongo', 'idempotency_key' => 'test-attempt-001', 'provider_checkout_ref' => 'cs_1', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
         $eventId = DB::table('billing_webhook_events')->insertGetId(['provider' => 'paymongo', 'environment' => 'test', 'provider_event_id' => 'evt_pay', 'event_type' => 'checkout_session.payment.paid', 'payload' => json_encode(['checkout_session' => ['id' => 'cs_1', 'attributes' => ['reference_number' => 'PR-TEST-001', 'payments' => [['id' => 'pay_1', 'attributes' => ['amount' => (int) $version->amount_minor, 'currency' => 'PHP', 'status' => 'paid', 'fee' => 300, 'net_amount' => (int) $version->amount_minor - 300, 'source' => ['type' => 'gcash']]]]]]], JSON_THROW_ON_ERROR), 'status' => 'queued', 'received_at' => now()]);
         app(ProcessPayMongoEvent::class)->handle($eventId);
         $this->assertSame('paid', DB::table('billing_invoices')->where('id', $invoiceId)->value('status'));
@@ -120,6 +121,18 @@ final class BillingTest extends TestCase
         $replayId = DB::table('billing_webhook_events')->insertGetId(['provider' => 'paymongo', 'environment' => 'test', 'provider_event_id' => 'evt_pay_replay', 'event_type' => $original->event_type, 'payload' => $original->payload, 'status' => 'queued', 'received_at' => now()]);
         app(ProcessPayMongoEvent::class)->handle($replayId);
         $this->assertSame('processed', DB::table('billing_webhook_events')->where('id', $replayId)->value('status'));
+
+        $unknownSession = json_decode($original->payload, true, flags: JSON_THROW_ON_ERROR);
+        $unknownSession['checkout_session']['id'] = 'cs_unknown';
+        $unknownId = DB::table('billing_webhook_events')->insertGetId(['provider' => 'paymongo', 'environment' => 'test', 'provider_event_id' => 'evt_unknown_session', 'event_type' => $original->event_type, 'payload' => json_encode($unknownSession, JSON_THROW_ON_ERROR), 'status' => 'queued', 'received_at' => now()]);
+        try {
+            app(ProcessPayMongoEvent::class)->handle($unknownId);
+            $this->fail('A paid event without a stored checkout attempt must not confirm an invoice.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('provider_checkout_attempt_missing', $exception->getMessage());
+        }
+        $this->assertSame('queued', DB::table('billing_webhook_events')->where('id', $unknownId)->value('status'));
+        $this->assertSame(1, DB::table('billing_transactions')->count());
 
         $payload = json_decode($original->payload, true, flags: JSON_THROW_ON_ERROR);
         $payload['checkout_session']['attributes']['payments'][0]['id'] = 'pay_other';

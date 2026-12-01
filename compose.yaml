@@ -169,8 +169,8 @@ services:
       DB_DATABASE: propertyradar_browser_test
       SESSION_COOKIE: propertyradar-browser-session
       REDIS_PREFIX: browser-test-database-
-      AUTH_RATE_LIMIT: 50
-      API_RATE_LIMIT: 300 # Isolated browser runs exercise all screens in one minute.
+      AUTH_RATE_LIMIT: 120 # Isolated browser role/MFA matrix runs are parallel; normal API limits are unchanged.
+      API_RATE_LIMIT: 600 # Isolated browser runs exercise all routes in one minute.
     ports: ['127.0.0.1:8188:8000']
     command: [sh, -c, 'php artisan migrate --force && php tests/Browser/bootstrap.php && php artisan serve --host=0.0.0.0 --port=8000 --no-reload']
     healthcheck:

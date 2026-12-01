@@ -60,8 +60,9 @@ final class RetireDemoSubscriptions
             }
             $ownedAccounts = DB::table('demo_seed_records')->where('batch_id', $batch->id)->where('resource', 'billing_accounts')->where('created_by_batch', true)->whereNull('removed_at')->pluck('record_id')->all();
             $ownedUsers = DB::table('users')->whereIn('public_id', DB::table('demo_seed_records')->where('batch_id', $batch->id)->where('resource', 'users')->where('created_by_batch', true)->whereNull('removed_at')->select('record_id'))->pluck('id')->all();
-            $eligible = $rows->filter(fn ($row) => $row->status === 'active' && $row->provider === null && $row->kind === 'personal' && $row->code === 'free' && (int) $row->amount_minor === 0 && in_array($row->account_public_id, $ownedAccounts, true) && in_array($row->owner_user_id, $ownedUsers, true) && ! isset($blocked['billing_accounts'][(int) $row->billing_account_id]) && ! isset($blocked['billing_subscriptions'][(int) $row->id]));
-            $retired = $rows->where('status', 'cancelled')->count();
+            $ownedFree = $rows->filter(fn ($row) => $row->provider === null && $row->kind === 'personal' && $row->code === 'free' && (int) $row->amount_minor === 0 && in_array($row->account_public_id, $ownedAccounts, true) && in_array($row->owner_user_id, $ownedUsers, true));
+            $eligible = $ownedFree->filter(fn ($row) => $row->status === 'active' && ! isset($blocked['billing_accounts'][(int) $row->billing_account_id]) && ! isset($blocked['billing_subscriptions'][(int) $row->id]));
+            $retired = $ownedFree->where('status', 'cancelled')->count();
             if (! $dryRun && $eligible->isNotEmpty()) {
                 $reason = 'Retire fictional local free subscription; preserve account and history.';
                 DB::table('billing_subscriptions')->whereIn('id', $eligible->pluck('id'))->update(['status' => 'cancelled', 'cancel_requested_at' => now(), 'cancel_at' => now(), 'renewal_at' => null, 'updated_at' => now()]);

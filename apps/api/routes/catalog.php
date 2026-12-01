@@ -5,6 +5,7 @@ use App\Modules\Administration\Presentation\CatalogBulkController;
 use App\Modules\Catalog\Presentation\HomeLocationsController;
 use App\Modules\Catalog\Presentation\LookupController;
 use App\Modules\Catalog\Presentation\MediaController;
+use App\Modules\Geography\Presentation\ResolveHomeCity;
 use App\Modules\Marketplace\Presentation\PublicMarketplaceController;
 use App\Modules\PropertyRadar\Presentation\DiscoveryController as PublicController;
 use App\Support\Http\ApiResponse;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('catalog/lookups/{resource}', LookupController::class)->whereIn('resource', ['types', 'sources', 'features', 'locations']);
 Route::get('catalog/settings', fn () => ApiResponse::success(['map' => config('catalog.map')]));
 Route::get('catalog/home-locations', HomeLocationsController::class);
+Route::post('catalog/resolve-home-city', ResolveHomeCity::class)->middleware('throttle:60,1');
 Route::prefix('properties')->group(function () {
     Route::get('/', [PublicController::class, 'index']);
     Route::get('map', [PublicController::class, 'map']);

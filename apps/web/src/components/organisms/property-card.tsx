@@ -16,6 +16,7 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
   return (
     <article className="property-card">
       {property.image ? (
+        <>
         <Image
           src={property.image.src}
           alt={property.image.alt}
@@ -25,6 +26,8 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
           unoptimized
           loading="lazy"
         />
+        {property.image.alt.startsWith("Illustrative demo image") && <p className="property-image-disclosure">Illustrative demo image</p>}
+        </>
       ) : <div className="property-image-empty">Image unavailable</div>}
       <div>
         <h3>

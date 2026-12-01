@@ -6,7 +6,7 @@ iestra is a single centrally administered platform. Each user owns their private
 
 ## Inspected legacy dependencies
 
-Identity has organizations, memberships, invitations, switching, verification and account state. Billing supports organization billing accounts through owner membership. Marketplace profiles require an organization; listings reference one and inquiries record a recipient organization, with consent to that recipient. Discovery checks the status of listing organizations. Catalog administration selects organizations. Finance reports and user history join organization billing accounts. Console and account pages expose these workflows. The current Phase 12 seeder creates individual identities and shared geography; it does not create organization fixtures or subscriptions.
+Identity retains organizations, memberships, invitations, verification and legacy account state. Billing retains organization-kind accounts and their linked subscription and financial histories. Marketplace profiles can retain `organization_id`; listings can retain `organization_id`; inquiries can retain `recipient_organization_id` and consent recorded for that recipient. The additive ownership migration introduced nullable individual references but deliberately performed no backfill. Current Phase 12 fixtures use individual identities, catalog records and personal subscriptions, and do not provide evidence for mapping legacy records. Existing legacy profiles, listings, inquiries and organization billing histories remain unresolved until a record-level evidence and consent review approves a mapping.
 
 ## Migration and security decisions
 
@@ -14,4 +14,4 @@ Use additive nullable account references with indexed account-scoped reads and w
 
 ## Outstanding work
 
-Inventory legacy rows, design and verify mapping and consent handling, account ownership for listings and profiles, individual inquiry routing, subscription and history access, account-focused UI and contracts, fixture subscriptions, automated account-isolation tests, and Phase 12/12A acceptance. Preserve all existing organization tables and linked records. No automatic full reset or production data migration is authorized. No Phase 13 work is implied.
+Inventory legacy rows; design and verify mapping and consent handling; implement account ownership for listings and profiles, individual inquiry routing, and legacy subscription/history access; complete account-focused UI and contracts; and close the broader Phase 12/12A acceptance matrix. Preserve all existing organization tables and linked records. No automatic full reset or production data migration is authorized. No Phase 13 work is implied.

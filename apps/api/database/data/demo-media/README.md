@@ -1,0 +1,15 @@
+# Local illustrative demo images
+
+These photographs are licensed stock illustrations for local demo fixtures. They do not depict, locate, verify, or imply any connection to the fictional Cebu properties or developments. The catalog seeder assigns `house.jpeg` and `interior.jpeg` only to explicitly fictional property listings and assigns `condo.jpeg` to up to three explicitly fictional condo developments. The same licensed Jakarta building illustration may be shared across those three condo fixtures; it does not depict Cebu or those developments. Images are stored through the existing private media disk and processed using bounded derivatives. Every served image has a visible “Illustrative demo image” disclosure; detail pages also expose photographer, source, and license provenance.
+
+Pexels' current license page permits use on websites and apps, allows modification, and does not require attribution. The project retains attribution as provenance and does not imply photographer endorsement. License and source pages were checked on 2026-12-01.
+
+| Local file | Fixture role | Photographer | Source | License | Downloaded | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `house.jpeg` | House exterior illustration | Jonathan Borba | [Pexels photo 9976121](https://www.pexels.com/photo/concept-of-modern-house-9976121/) | [Pexels License](https://www.pexels.com/license/) | 2026-12-01 | `0F1FAB5725C5E967B9454CEC520D3E555E6B2039920BFE2E386F410EDC24CCC2` |
+| `condo.jpeg` | Multi-storey building illustration; photo description identifies Jakarta, Indonesia | Tom Fisk | [Pexels photo 3027448](https://www.pexels.com/photo/photo-of-multi-storey-building-3027448/) | [Pexels License](https://www.pexels.com/license/) | 2026-12-01 | `F41B867E81212EE9BB1284F927CBFF69EB98FF53828E166D573C42108AEB3617` |
+| `interior.jpeg` | Interior illustration | Max Vakhtbovych | [Pexels photo 6492397](https://www.pexels.com/photo/interior-of-spacious-living-room-with-minimalist-furniture-6492397/) | [Pexels License](https://www.pexels.com/license/) | 2026-12-01 | `8874B47D25F58699FBDE2BCAF948547114340E26EA3D1E6AEB73D0869AAA5013` |
+
+The guarded catalog command registers up to three images per batch. `house.jpeg` and `interior.jpeg` are attached to fictional property listings; `condo.jpeg` is attached to up to three explicitly fictional condo developments. The same licensed Jakarta building illustration may be shared across those three condo fixtures and does not depict them or Cebu. The condo media detail panel exposes source and photographer provenance, and every served image has an “Illustrative demo image” disclosure.
+
+The retry path reuses registered media rows, stores source bytes after the database commit, and removes the original and derivatives if processing fails; rerunning the command retries pending/failed entries without adding duplicate records. A failed storage operation leaves a registered failed row for inspection and retry. Purge does not delete object-storage keys; verify references before any separately approved asset cleanup.

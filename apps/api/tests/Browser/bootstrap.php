@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -12,10 +13,11 @@ $app->make(Kernel::class)->bootstrap();
 if (! $app->environment('local') || config('database.connections.pgsql.database') !== 'propertyradar_browser_test') {
     throw new LogicException('Browser fixtures require the isolated local browser-test database.');
 }
+Artisan::call('billing:configure');
 DB::transaction(function () {
     $hash = Hash::make('Browser-fixture-password-123!');
     $rows = [];
-    $people = [['owner', 'Browser owner fixture'], ['buyer', 'Browser buyer fixture'], ['partner', 'Browser partner fixture']];
+    $people = [['owner', 'Browser owner fixture'], ['admin', 'Browser administrator fixture'], ['buyer', 'Browser buyer fixture'], ['finance', 'Browser finance fixture'], ['partner', 'Browser partner fixture']];
     for ($i = 1; $i <= 30; $i++) {
         $people[] = ['pagination'.$i, 'Browser pagination fixture '.$i];
     }
@@ -25,8 +27,8 @@ DB::transaction(function () {
     DB::table('users')->upsert($rows, ['email'], ['name', 'password', 'status', 'email_verified_at', 'updated_at']);
     $users = DB::table('users')->whereIn('email', array_column($rows, 'email'))->get(['id', 'email']);
     DB::table('users')->whereIn('id', $users->pluck('id'))->update(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null, 'two_factor_last_step' => null, 'auth_version' => DB::raw('auth_version+1')]);
-    $roles = DB::table('roles')->whereIn('key', ['platform-owner', 'buyer'])->pluck('id', 'key');
-    $links = $users->map(fn ($user) => ['user_id' => $user->id, 'role_id' => $roles[$user->email === 'owner@browser.example.test' ? 'platform-owner' : 'buyer']])->all();
+    $roles = DB::table('roles')->whereIn('key', ['platform-owner', 'platform-administrator', 'finance-administrator', 'buyer'])->pluck('id', 'key');
+    $links = $users->map(fn ($user) => ['user_id' => $user->id, 'role_id' => $roles[match ($user->email) { 'owner@browser.example.test' => 'platform-owner', 'admin@browser.example.test' => 'platform-administrator', 'finance@browser.example.test' => 'finance-administrator', default => 'buyer' }]])->all();
     DB::table('user_roles')->whereIn('user_id', $users->pluck('id'))->delete();
     DB::table('user_roles')->insert($links);
     DB::table('account_sessions')->whereIn('user_id', $users->pluck('id'))->update(['revoked_at' => now()]);
@@ -44,6 +46,11 @@ DB::transaction(function () {
     }
     $cityId = DB::table('geography_cities')->where('name', 'Browser fixture city')->value('id')
         ?? DB::table('geography_cities')->insertGetId(['region_id' => $regionId, 'name' => 'Browser fixture city']);
+    $alternateProvinceId = DB::table('geography_provinces')->where('name', 'Browser alternate fixture province')->where('region_id', $regionId)->value('id')
+        ?? DB::table('geography_provinces')->insertGetId(['region_id' => $regionId, 'name' => 'Browser alternate fixture province']);
+    if (! DB::table('geography_cities')->where('name', 'Browser fixture city')->where('province_id', $alternateProvinceId)->exists()) {
+        DB::table('geography_cities')->insert(['region_id' => $regionId, 'province_id' => $alternateProvinceId, 'name' => 'Browser fixture city']);
+    }
     $sourceId = DB::table('property_sources')->where('name', 'Browser fixture source')->value('id')
         ?? DB::table('property_sources')->insertGetId(['name' => 'Browser fixture source', 'website_url' => 'https://example.com', 'reuse_authorization' => 'Test-only browser fixture; no real listing data.']);
     $propertyId = DB::table('properties')->where('canonical_reference', 'browser-fixture-property')->value('id');

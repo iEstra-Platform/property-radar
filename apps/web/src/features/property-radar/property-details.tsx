@@ -104,8 +104,8 @@ function PropertyContent({
       </p>
       <div className="property-gallery">
         {[...p.media, ...extra].map((media, index) => (
+          <figure key={media.id}>
           <Image
-            key={media.id}
             src={media.url}
             alt={media.alt}
             width={1200}
@@ -114,6 +114,8 @@ function PropertyContent({
             unoptimized
             loading={index === 0 ? "eager" : "lazy"}
           />
+          {media.alt.startsWith("Illustrative demo image") && <figcaption className="property-image-disclosure">{media.reuse_authorization ?? "Illustrative demo image"}</figcaption>}
+          </figure>
         ))}
       </div>
       {p.media.length === 0 && (

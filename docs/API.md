@@ -1,5 +1,7 @@
 # API conventions
 
+Local demo billing (disabled unless the guarded local demo environment and `DEMO_PAYMENT_ENABLED` are enabled): authenticated verified users can query `GET /api/v1/billing/demo/availability`, start `POST /api/v1/billing/demo/checkout` with `price_id`, and select `success`, `failure`, `pending`, or `cancelled` through `POST /api/v1/billing/demo/checkout/{attempt}`. The server limits checkout to batch-registered personal demo accounts, controls the monetary values and verifies an internally signed simulated event. The availability response can include that user's pending checkout; expired attempts can only be cancelled. No real payment occurs; `local_demo` transactions remain visible in payment history but are excluded from real collection aggregates. This feature and populated reset remain pending normal-stack acceptance.
+
 Property listing resources expose nullable `rental_period` (`day`, `week`, `month`, or `year`) for rent listings; null means unknown. Catalog listing writes accept the same field only for rentals. Existing listings are not backfilled by the additive migration.
 
 ## Individual-account correction (in progress)

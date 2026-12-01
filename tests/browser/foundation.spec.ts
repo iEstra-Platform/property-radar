@@ -73,8 +73,9 @@ test("homepage location selection uses the existing city identifier", async ({pa
   await page.getByLabel("Find a location").fill("Browser fixture city");
   await page.getByRole("button", {name:"Search",exact:true}).click();
   await expect(page.getByRole("alert").filter({hasText:"Select a matching city"})).toBeVisible();
-  await expect(page.getByRole("option", {name:/Browser fixture city/})).toBeAttached();
-  const city=await page.getByRole("option", {name:/Browser fixture city/}).getAttribute("value");
+  const cityOption = page.getByRole("option", {name:/Browser fixture city.*Browser fixture region/});
+  await expect(cityOption).toBeAttached();
+  const city=await cityOption.getAttribute("value");
   await page.getByRole("combobox", {name:"Location", exact:true}).selectOption(city!);
   await page.getByRole("button", {name:"Search",exact:true}).click();
   await expect.poll(()=>new URL(page.url()).searchParams.get("location")).toBe(city);
@@ -82,7 +83,7 @@ test("homepage location selection uses the existing city identifier", async ({pa
   await page.goto("/");
   await page.getByLabel("New developments", {exact:true}).check();
   await page.getByLabel("Find a location").fill("Browser fixture city");
-  await expect(page.getByRole("option", {name:/Browser fixture city/})).toBeAttached();
+  await expect(page.getByRole("option", {name:/Browser fixture city.*Browser fixture region/})).toBeAttached();
   await page.getByRole("combobox", {name:"Location", exact:true}).selectOption(city!);
   await page.getByRole("button", {name:"Search",exact:true}).click();
   await expect.poll(()=>new URL(page.url()).searchParams.get("city")).toBe(city);
@@ -93,7 +94,7 @@ test("homepage remembers an explicitly selected city and clears it", async ({pag
   await page.getByRole("button", {name:"Choose location"}).click();
   const picker = page.getByRole("region", {name:"Location"});
   await picker.getByLabel("Find a location").fill("Liloan");
-  const option = picker.getByRole("option", {name:/Liloan/});
+  const option = picker.getByRole("option", {name:/Liloan.*Cebu/});
   await expect(option).toBeAttached();
   const id = await option.getAttribute("value");
   expect(id).toMatch(/^[0-9a-hjkmnp-tv-z]{26}$/i);
@@ -104,6 +105,38 @@ test("homepage remembers an explicitly selected city and clears it", async ({pag
   await expect(page.getByRole("heading", {name:"Properties in Liloan"})).toBeVisible();
   await page.getByRole("button", {name:"Clear location"}).click();
   await expect(page.getByRole("heading", {name:"Browse properties", exact:true})).toBeVisible();
+});
+
+test("geolocation denial leaves city selection available and announces a fallback", async ({page, context}) => {
+  await context.grantPermissions([], {origin: "http://127.0.0.1:3100"});
+  await page.goto("/");
+  await page.getByRole("button", {name: "Use my location"}).click();
+  await expect(page.getByRole("status").filter({hasText: "Location permission was denied or timed out"})).toBeVisible();
+  await page.getByRole("button", {name: "Choose location"}).click();
+  await expect(page.getByRole("region", {name: "Location"}).getByLabel("Find a location")).toBeVisible();
+  await expect(page.getByRole("button", {name: "Choose location"})).toBeFocused();
+});
+
+test("duplicate city names are distinguishable and selectable by keyboard", async ({page}) => {
+  await page.goto("/");
+  await page.getByRole("button", {name: "Choose location"}).click();
+  const picker = page.getByRole("region", {name: "Location"});
+  const search = picker.getByLabel("Find a location");
+  await search.focus();
+  await page.keyboard.type("Browser fixture city");
+  const options = picker.getByRole("option", {name: /Browser fixture city/});
+  await expect(options).toHaveCount(2);
+  const select = picker.getByRole("combobox", {name: "Location"});
+  await expect(select.getByRole("option", {name: /Browser fixture city.*Browser fixture region/})).toHaveCount(1);
+  await expect(select.getByRole("option", {name: /Browser fixture city.*Browser alternate fixture province/})).toHaveCount(1);
+  await select.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(select).not.toHaveValue("");
+  const id = await select.inputValue();
+  expect(id).toMatch(/^[0-9a-hjkmnp-tv-z]{26}$/i);
+  await expect(page.getByRole("heading", {name: "Properties in Browser fixture city"})).toBeVisible();
+  await expect(select).toBeFocused();
 });
 
 test("captures representative redesigned public pages", async ({ page }) => {

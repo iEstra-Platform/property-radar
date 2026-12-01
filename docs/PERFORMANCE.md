@@ -1,8 +1,10 @@
-# Performance foundation
+# Performance evidence and guidance
+
+Current Phase 12 local bounded feed observations are recorded below under “Phase 12 local bounded feed observations (2 December 2026).” Earlier foundation and empty-database notes remain historical; they do not describe the current Standard local fixture database.
 
 Phase 12 local sample (24 fixture listings, 16 developments): representative simplified six-row SQL joins, not the complete production API queries, were measured with `EXPLAIN (ANALYZE, BUFFERS)`. The property sample used `catalog_feed_recent`, returned six rows, 51 shared-buffer hits, 1.793 ms planning and 0.199 ms execution. The development sample used a top-N sort over 16 rows, 37 shared-buffer hits, 0.534 ms planning and 0.142 ms execution. These tiny local samples do not establish production-scale performance or replace full endpoint plans and query-count review.
 
-The initial Phase 12 seeder is limited to at most 100 identity records and uses a transaction and an advisory lock. It does not yet generate the Standard property, condominium or reporting datasets; no representative Phase 12 query-performance claim can be made.
+Historical implementation note: the initial Phase 12 seeder only generated identities. The current local Standard profile has 100 users, 24 properties, 16 developments and 60 free subscriptions. The present measurements are still small local observations, not production-scale or capacity acceptance.
 
 Public homepage and product entries prerender; query results render on demand. Public discovery submits a bounded native GET form, avoiding unnecessary client bundles and requests. No listings are fetched, no images are downloaded and no table aggregates run during page rendering.
 
@@ -21,6 +23,12 @@ Five requests per route through the local development gateway after startup: med
 All grids execute database filtering/sorting and fetch at most per_page+1 rows, capped100 and offset page1000. No full total COUNT query is performed; MUI uses unknown totals and hasNextPage. Administrative audits/activity require at most31 days and use stable (occurred_at,id) cursors. Membership details and session/activity collections are bounded too. Correlated member/role summaries operate only for selected users and indexed relations; there are no per-row controller queries.
 
 Trigram indexes support substring searches; use selective projections and chronological/membership indexes. Tiny development tables may correctly choose sequential scans. Validate realistic fixture-volume EXPLAIN ANALYZE in isolated test databases as query patterns change. TOTP, owner changes, entitlement consumption and organization capacity use short database locks for consistency. Account session activity writes are coalesced to once/minute. Mail is queued; no AI, ingestion or aggregate analytics run during identity requests.
+
+## Phase 12 local bounded feed observations (2 December 2026)
+
+On the local Standard database (24 property listings, 16 condo developments), reconstructed bounded feed-equivalent `EXPLAIN (ANALYZE, BUFFERS)` queries returned 24 property rows in 0.327 ms (248 shared-buffer hits) and 16 condo rows in 0.262 ms (120 hits); the city-name lookup plan returned in 0.224 ms. These are PostgreSQL core-query plans reconstructed from the public feed joins, predicates, ordering and limits, not captured SQL from Laravel's full HTTP serialization path. The tables are small, warm-cache local fixtures; sequential scans can be appropriate at this size.
+
+Twelve direct HTTP requests per public endpoint against the same local Standard stack returned p50/p95 of 31.62/181.07 ms for `/api/v1/properties?per_page=24`, 26.51/30.68 ms for `/api/v1/condos?per_page=24`, and 24.06/27.80 ms for `/api/v1/catalog/lookups/locations?q=Cebu`. The first property request included local warm-up/container overhead. This small serial sample is descriptive only and does not establish capacity or production latency. Resolver POST latency was measured separately earlier and is not equivalent to the city lookup endpoint.
 
 Client requests accept AbortSignal, admin filters debounce350ms, grids virtualize rows, and feature routes split bundles. Mutation screens refresh affected data; identity transitions clear query memory via navigation. Entitlements query current persisted configuration/usage and require no distributed cache invalidation in this phase. Billing may replace the provider without changing authorization gates.
 

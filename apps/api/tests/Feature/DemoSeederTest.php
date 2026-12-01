@@ -3,18 +3,35 @@
 namespace Tests\Feature;
 
 use App\Modules\Billing\Application\ConfigureBilling;
+use App\Modules\Billing\Application\DemoPayment;
 use App\Modules\Billing\Application\RegenerateDemoSubscriptions;
+use App\Modules\Billing\Application\RetireDemoPaidSubscriptions;
 use App\Modules\Billing\Application\RetireDemoSubscriptions;
+use App\Modules\Billing\Infrastructure\BillingEntitlements;
+use App\Modules\Billing\Infrastructure\LocalDemoGateway;
+use App\Modules\Catalog\Application\CatalogConfiguration;
 use App\Modules\Catalog\Application\CorrectLegacyDemoCatalog;
 use App\Modules\Catalog\Application\RetireDemoListings;
+use App\Modules\CondoRadar\Application\RetireDemoDevelopments;
+use App\Modules\Demo\Application\DemoBatchRetirementException;
 use App\Modules\Demo\Application\DemoGuard;
+use App\Modules\Demo\Application\DemoOperationJournal;
 use App\Modules\Demo\Application\DemoPurge;
 use App\Modules\Demo\Application\DemoReset;
 use App\Modules\Demo\Application\DemoSeeder;
 use App\Modules\Demo\Application\DemoTargetGuard;
+use App\Modules\Demo\Application\ResetDemoBatch;
+use App\Modules\Demo\Application\RetireDemoBatch;
+use App\Modules\Identity\Infrastructure\User;
+use App\Modules\Reporting\Application\ReportingQuery;
+use Database\Seeders\Demo\CatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\InteractsWithIdentity;
 use Tests\TestCase;
 
@@ -37,6 +54,459 @@ final class DemoSeederTest extends TestCase
                 }
             }
         });
+    }
+
+    public function test_demo_payment_is_guarded_account_owned_and_posts_balanced_ledger_once(): void
+    {
+        $this->useIsolatedTestGuard();
+        config(['demo.payment_enabled' => true, 'billing.environment' => 'test']);
+        app(ConfigureBilling::class)->handle();
+        $batch = app(DemoSeeder::class)->seed('small', 42);
+        $path = storage_path('app/private/iestra-demo-'.$batch['id'].'.json');
+        try {
+            $this->artisan('iestra:demo:catalog')->assertSuccessful();
+            $this->artisan('iestra:demo:billing')->assertSuccessful();
+            $finance = $this->person('finance-administrator');
+            $finance->forceFill(['two_factor_confirmed_at' => now()])->save();
+            app(RetireDemoSubscriptions::class)->run($finance, false);
+            $account = DB::table('billing_accounts as a')->join('users as u', 'u.id', '=', 'a.owner_user_id')->where('u.email', 'buyer@demo.example.test')->firstOrFail(['a.*']);
+            $user = User::findOrFail($account->owner_user_id);
+            $other = $this->person();
+            $price = DB::table('billing_plan_versions as v')->join('billing_plans as p', 'p.id', '=', 'v.plan_id')->where('p.code', 'investor-pro')->where('v.interval', 'month')->value('v.public_id');
+            $payment = app(DemoPayment::class);
+            $credentials = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+            $this->withCredentials()->withHeader('Origin', 'http://localhost:8080');
+            $this->remember($this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => $credentials[$user->email]]))->assertOk();
+            $this->getJson('/api/v1/billing/demo/availability')->assertOk()->assertJsonPath('data.available', true);
+            $checkout = $this->postJson('/api/v1/billing/demo/checkout', ['price_id' => $price])->assertCreated()->json('data');
+            try {
+                $payment->outcome($other, $checkout['attempt'], 'success');
+                $this->fail('Another account cannot complete this checkout.');
+            } catch (HttpException $exception) {
+                $this->assertSame(404, $exception->getStatusCode());
+            }
+            $this->postJson('/api/v1/billing/demo/checkout/'.$checkout['attempt'], ['outcome' => 'pending'])->assertOk()->assertJsonPath('data.status', 'pending');
+            $this->getJson('/api/v1/billing/demo/availability')->assertOk()->assertJsonPath('data.pending_checkout.attempt', $checkout['attempt']);
+            $this->assertSame('pending', $payment->outcome($user, $checkout['attempt'], 'pending')['status']);
+            $attempt = DB::table('billing_payment_attempts')->where('idempotency_key', $checkout['attempt'])->firstOrFail();
+            $invoice = DB::table('billing_invoices')->where('id', $attempt->invoice_id)->firstOrFail();
+            $gateway = app(LocalDemoGateway::class);
+            $event = ['key' => $checkout['attempt'], 'attempt' => $attempt->public_id, 'invoice' => $invoice->public_id, 'account' => $user->public_id, 'amount' => (int) $invoice->total_minor, 'currency' => $invoice->currency, 'outcome' => 'success'];
+            $payload = json_encode($event, JSON_THROW_ON_ERROR);
+            try {
+                $payment->processEvent($user, $payload, 'invalid');
+                $this->fail('Unsigned events must fail.');
+            } catch (RuntimeException $exception) {
+                $this->assertSame('demo_event_signature_invalid', $exception->getMessage());
+            }
+            foreach (['amount' => $event['amount'] + 1, 'currency' => 'USD', 'account' => $other->public_id, 'invoice' => 'invalid', 'attempt' => 'invalid'] as $field => $value) {
+                $bad = json_encode(array_replace($event, [$field => $value]), JSON_THROW_ON_ERROR);
+                try {
+                    $payment->processEvent($user, $bad, $gateway->sign($bad));
+                    $this->fail('Mismatched event binding must fail.');
+                } catch (RuntimeException $exception) {
+                    $this->assertSame('demo_event_binding_mismatch', $exception->getMessage());
+                }
+            }
+            DB::table('billing_payment_attempts')->insert(['invoice_id' => $invoice->id, 'provider' => 'local_demo', 'idempotency_key' => 'losing-attempt', 'status' => 'expired']);
+            DB::table('billing_invoices')->where('id', $invoice->id)->update(['status' => 'void']);
+            try {
+                $payment->processEvent($user, $payload, $gateway->sign($payload));
+                $this->fail('A temporarily unavailable invoice must not activate.');
+            } catch (RuntimeException $exception) {
+                $this->assertSame('invoice_not_open', $exception->getMessage());
+            }
+            $eventId = DB::table('billing_webhook_events')->where('provider_event_id', 'demo_'.hash('sha256', $payload))->value('id');
+            $this->assertDatabaseHas('billing_webhook_events', ['id' => $eventId, 'status' => 'queued', 'failure_code' => 'processing_error']);
+            DB::table('billing_invoices')->where('id', $invoice->id)->update(['status' => 'open']);
+            $this->artisan('iestra:demo:retry-payment', ['event' => (string) $eventId])->assertSuccessful();
+            $this->assertDatabaseHas('billing_webhook_events', ['id' => $eventId, 'status' => 'processed', 'attempts' => 2]);
+            $this->assertSame('paid', $payment->processEvent($user, $payload, $gateway->sign($payload))['status']);
+            $this->assertDatabaseHas('billing_payment_attempts', ['idempotency_key' => 'losing-attempt', 'status' => 'expired']);
+            $this->postJson('/api/v1/billing/demo/checkout/'.$checkout['attempt'], ['outcome' => 'success'])->assertOk()->assertJsonPath('data.status', 'paid');
+            $this->assertSame('paid', $payment->outcome($user, $checkout['attempt'], 'success')['status']);
+            $this->assertDatabaseHas('billing_invoices', ['invoice_number' => $checkout['invoice_number'], 'status' => 'paid']);
+            $this->assertDatabaseHas('billing_subscriptions', ['billing_account_id' => $account->id, 'status' => 'active', 'provider' => 'local_demo']);
+            $this->assertNull(DB::table('billing_subscriptions')->where('billing_account_id', $account->id)->where('provider', 'local_demo')->value('renewal_at'));
+            $entitlement = collect(app(BillingEntitlements::class)->forUser($user))->firstWhere('key', 'saved_searches.limit');
+            $this->assertSame(25, $entitlement['value']);
+            $this->assertSame(1, DB::table('billing_transactions')->where('provider', 'local_demo')->count());
+            $this->assertSame($checkout['amount_minor'], (int) DB::table('billing_ledger_entries')->where('side', 'debit')->sum('amount_minor'));
+            $this->assertSame($checkout['amount_minor'], (int) DB::table('billing_ledger_entries')->where('side', 'credit')->sum('amount_minor'));
+            $otherAccounts = DB::table('billing_accounts')->where('id', '<>', $account->id)->orderBy('id')->limit(3)->pluck('owner_user_id');
+            foreach (['failure', 'cancelled'] as $index => $outcome) {
+                $demoUser = User::findOrFail($otherAccounts[$index]);
+                $otherCheckout = $payment->checkout($demoUser, $price);
+                $this->assertSame($outcome, $payment->outcome($demoUser, $otherCheckout['attempt'], $outcome)['status']);
+                $this->assertDatabaseHas('billing_invoices', ['invoice_number' => $otherCheckout['invoice_number'], 'status' => 'void']);
+            }
+            $expiredUser = User::findOrFail($otherAccounts[2]);
+            $expired = $payment->checkout($expiredUser, $price);
+            DB::table('billing_payment_attempts')->where('idempotency_key', $expired['attempt'])->update(['expires_at' => now()->subMinute()]);
+            try {
+                $payment->outcome($expiredUser, $expired['attempt'], 'success');
+                $this->fail('An expired checkout cannot succeed.');
+            } catch (HttpException $exception) {
+                $this->assertSame(409, $exception->getStatusCode());
+            }
+            $this->assertSame('cancelled', $payment->outcome($expiredUser, $expired['attempt'], 'cancelled')['status']);
+            $this->assertSame(1, DB::table('billing_transactions')->count());
+            $report = app(ReportingQuery::class)->overview(Request::create('/'))->getData(true);
+            $this->assertSame(0, $report['data']['financial']['gross_collections_minor']);
+            $this->assertSame(0, $report['data']['financial']['failed_payment_attempts']);
+            $retirement = app(RetireDemoPaidSubscriptions::class);
+            $this->assertSame(['eligible' => 1, 'blocked' => 0, 'retired' => 0, 'dry_run' => true], $retirement->run($finance, true));
+            $this->assertSame(['eligible' => 1, 'blocked' => 0, 'retired' => 0, 'dry_run' => false], $retirement->run($finance, false));
+            $this->assertSame(['eligible' => 0, 'blocked' => 0, 'retired' => 1, 'dry_run' => false], $retirement->run($finance, false));
+            $this->assertDatabaseHas('billing_subscriptions', ['billing_account_id' => $account->id, 'status' => 'cancelled', 'provider' => 'local_demo', 'renewal_at' => null]);
+            $this->assertSame(1, DB::table('billing_transactions')->where('provider', 'local_demo')->count());
+            $this->assertSame($checkout['amount_minor'], (int) DB::table('billing_ledger_entries')->where('side', 'debit')->sum('amount_minor'));
+            $this->assertSame($checkout['amount_minor'], (int) DB::table('billing_ledger_entries')->where('side', 'credit')->sum('amount_minor'));
+            $this->assertDatabaseHas('billing_invoices', ['invoice_number' => $checkout['invoice_number'], 'status' => 'paid']);
+            $regenerated = app(RegenerateDemoSubscriptions::class)->run($finance);
+            $this->assertGreaterThan(0, $regenerated['created']);
+            $retiredFree = app(RetireDemoSubscriptions::class)->run($finance, false);
+            $this->assertSame($regenerated['created'], $retiredFree['eligible']);
+            $this->assertGreaterThanOrEqual($regenerated['created'], $retiredFree['retired']);
+            $secondAccount = DB::table('billing_accounts as a')->join('users as u', 'u.id', '=', 'a.owner_user_id')->join('billing_subscriptions as s', 's.billing_account_id', '=', 'a.id')
+                ->where('a.kind', 'personal')->where('s.provider', null)->where('s.status', 'cancelled')->where('s.plan_version_id', DB::table('billing_plan_versions as v')->join('billing_plans as p', 'p.id', '=', 'v.plan_id')->where('p.code', 'free')->where('v.interval', 'month')->where('v.amount_minor', 0)->select('v.id')->limit(1))
+                ->whereIn('u.public_id', DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'users')->where('created_by_batch', true)->select('record_id'))
+                ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('billing_invoices as i')->whereColumn('i.billing_account_id', 'a.id'))
+                ->orderBy('a.id')->first(['a.id', 'u.id as owner_user_id']);
+            $this->assertNotNull($secondAccount);
+            $secondUser = User::findOrFail($secondAccount->owner_user_id);
+            $secondCheckout = $payment->checkout($secondUser, $price);
+            $this->assertSame('paid', $payment->outcome($secondUser, $secondCheckout['attempt'], 'success')['status']);
+            $this->assertSame(['eligible' => 1, 'blocked' => 0, 'retired' => 1, 'dry_run' => true], $retirement->run($finance, true));
+            $this->assertSame(['eligible' => 1, 'blocked' => 0, 'retired' => 1, 'dry_run' => false], $retirement->run($finance, false));
+            $this->assertSame(['eligible' => 0, 'blocked' => 0, 'retired' => 2, 'dry_run' => false], $retirement->run($finance, false));
+            $this->assertSame(2, DB::table('billing_transactions')->where('provider', 'local_demo')->count());
+            $this->assertSame($checkout['amount_minor'] + $secondCheckout['amount_minor'], (int) DB::table('billing_ledger_entries')->where('side', 'debit')->sum('amount_minor'));
+            $this->assertSame($checkout['amount_minor'] + $secondCheckout['amount_minor'], (int) DB::table('billing_ledger_entries')->where('side', 'credit')->sum('amount_minor'));
+            $gateway = app(LocalDemoGateway::class);
+            $this->assertFalse($gateway->verifyWebhook('tampered', $gateway->sign('original'), 'test'));
+            $this->assertFalse($gateway->verifyWebhook('original', $gateway->sign('original'), 'live'));
+            config(['demo.payment_enabled' => false]);
+            $this->expectException(RuntimeException::class);
+            $gateway->assertAvailable();
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_home_city_resolution_requires_contained_accurate_coverage(): void
+    {
+        $this->useIsolatedTestGuard();
+        $batch = app(DemoSeeder::class)->seed('small', 42);
+        $path = storage_path('app/private/iestra-demo-'.$batch['id'].'.json');
+        try {
+            $this->postJson('/api/v1/catalog/resolve-home-city', ['latitude' => 10.3157, 'longitude' => 123.8854, 'accuracy' => 50])->assertOk()->assertJsonPath('data.city.name', 'Cebu City');
+            $this->postJson('/api/v1/catalog/resolve-home-city', ['latitude' => 14.5995, 'longitude' => 120.9842, 'accuracy' => 50])->assertOk()->assertJsonPath('data.city', null);
+            $this->postJson('/api/v1/catalog/resolve-home-city', ['latitude' => 10.3157, 'longitude' => 123.8854, 'accuracy' => 1001])->assertUnprocessable();
+            // Pinned Cebu City coastline vertex: the accuracy circle extends
+            // outside the shape, so this must remain an uncertain result.
+            $this->postJson('/api/v1/catalog/resolve-home-city', ['latitude' => 10.272183492000067, 'longitude' => 123.90442024900005, 'accuracy' => 5])
+                ->assertOk()->assertJsonPath('data.city', null)->assertJsonPath('data.reason', 'uncertain_or_outside_coverage');
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_registered_demo_development_retirement_is_idempotent_and_preserves_history(): void
+    {
+        $this->useIsolatedTestGuard();
+        $actor = $this->person('platform-administrator');
+        $actor->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $batch = strtolower((string) Str::ulid());
+        DB::table('demo_seed_batches')->insert(['id' => $batch, 'profile' => 'small', 'random_seed' => 8, 'generator_version' => 'test', 'reference_date' => now()->toDateString(), 'status' => 'completed', 'counts' => '{}', 'started_at' => now(), 'completed_at' => now()]);
+        $developer = DB::table('condo_developers')->insertGetId(['name' => 'Fictional demo developer', 'slug' => 'fictional-demo-developer', 'status' => 'active']);
+        $development = strtolower((string) Str::ulid());
+        $id = DB::table('condo_developments')->insertGetId(['public_id' => $development, 'developer_id' => $developer, 'name' => 'Illustrative demo development', 'slug' => 'illustrative-demo-development', 'status' => 'pre_selling', 'is_published' => true]);
+        DB::table('demo_seed_records')->insert(['batch_id' => $batch, 'resource' => 'condo_developments', 'record_id' => $development, 'created_by_batch' => true]);
+        DB::table('condo_development_status_history')->insert(['development_id' => $id, 'previous_status' => null, 'status' => 'pre_selling', 'reason' => 'Fictional test history', 'actor_id' => $actor->id, 'recorded_at' => now()]);
+
+        $action = app(RetireDemoDevelopments::class);
+        $this->assertSame(['eligible' => 1, 'blocked' => 0, 'already_unpublished' => 0, 'dry_run' => true], $action->run($actor, true));
+        $this->assertDatabaseHas('condo_developments', ['id' => $id, 'is_published' => true]);
+        $this->assertSame(['eligible' => 1, 'blocked' => 0, 'already_unpublished' => 0, 'dry_run' => false], $action->run($actor, false));
+        $this->assertSame(['eligible' => 0, 'blocked' => 0, 'already_unpublished' => 1, 'dry_run' => false], $action->run($actor, false));
+        $this->assertDatabaseHas('condo_developments', ['id' => $id, 'is_published' => false, 'status' => 'pre_selling']);
+        $this->assertSame(1, DB::table('condo_development_status_history')->where('development_id', $id)->count());
+        $this->assertDatabaseHas('audit_events', ['action' => 'demo.developments_unpublished', 'target_id' => $batch]);
+    }
+
+    public function test_populated_retirement_reports_committed_categories_and_resumes_after_permission_recovery(): void
+    {
+        $this->useIsolatedTestGuard();
+        app(CatalogConfiguration::class)->sync();
+        app(ConfigureBilling::class)->handle();
+        $batch = app(DemoSeeder::class)->seed('small', 42);
+        $path = storage_path('app/private/iestra-demo-'.$batch['id'].'.json');
+        try {
+            $this->artisan('iestra:demo:catalog')->assertSuccessful();
+            $this->artisan('iestra:demo:billing')->assertSuccessful();
+            $actor = $this->person('platform-administrator', ['two_factor_confirmed_at' => now()]);
+            $developmentCount = DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'condo_developments')->count();
+            $subscriptionCount = DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'billing_subscriptions')->count();
+            try {
+                app(RetireDemoBatch::class)->run($actor, false);
+                $this->fail('Retirement without billing permission should stop after catalog domains.');
+            } catch (DemoBatchRetirementException $exception) {
+                $this->assertSame(['listings', 'developments'], array_keys($exception->completed));
+                $this->assertSame(403, $exception->getPrevious()?->getStatusCode());
+            }
+            $operation = DB::table('demo_retirement_operations')->where('batch_id', $batch['id'])->first();
+            $this->assertNotNull($operation);
+            $this->assertSame($actor->id, (int) $operation->actor_id);
+            $this->assertSame('retire:'.$batch['id'], $operation->operation_key);
+            $this->assertSame(2, DB::table('demo_retirement_operation_events')->where('operation_id', $operation->id)->where('event', 'domain_completed')->count());
+            $this->assertSame(1, DB::table('demo_retirement_operation_events')->where('operation_id', $operation->id)->where('event', 'interrupted')->count());
+            $this->assertSame(0, DB::table('condo_developments')->where('is_published', true)->count());
+            $billingPermission = DB::table('permissions')->where('key', 'billing.grants.manage')->value('id');
+            DB::table('role_permissions')->insertOrIgnore(['role_id' => DB::table('roles')->where('key', 'platform-administrator')->value('id'), 'permission_id' => $billingPermission]);
+            $result = app(RetireDemoBatch::class)->run($actor->refresh(), false);
+            $this->assertFalse($result['dry_run']);
+            $this->assertSame(0, $result['domains']['developments']['eligible']);
+            $this->assertSame($developmentCount, $result['domains']['developments']['already_unpublished']);
+            $this->assertSame($subscriptionCount, DB::table('billing_subscriptions')->where('status', 'cancelled')->whereNull('provider')->count());
+            $this->assertSame(0, DB::table('condo_developments')->where('is_published', true)->count());
+            $repeated = app(RetireDemoBatch::class)->run($actor, false);
+            $this->assertSame($developmentCount, $repeated['domains']['developments']['already_unpublished']);
+            $this->assertSame(1, DB::table('demo_retirement_operations')->where('batch_id', $batch['id'])->count());
+            $this->assertGreaterThanOrEqual(2, DB::table('demo_retirement_operation_events')->where('operation_id', $operation->id)->where('event', 'completed')->count());
+            $differentActor = $this->person('platform-administrator', ['two_factor_confirmed_at' => now()]);
+            try {
+                app(RetireDemoBatch::class)->run($differentActor, false);
+                $this->fail('A retirement operation must remain bound to its original actor.');
+            } catch (RuntimeException $exception) {
+                $this->assertStringContainsString('bound to a different actor or batch', $exception->getMessage());
+            }
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_populated_reset_retires_without_deleting_history_and_generates_a_distinct_batch(): void
+    {
+        $this->useIsolatedTestGuard();
+        app(CatalogConfiguration::class)->sync();
+        app(ConfigureBilling::class)->handle();
+        $source = app(DemoSeeder::class)->seed('small', 42);
+        $path = storage_path('app/private/iestra-demo-'.$source['id'].'.json');
+        try {
+            $this->artisan('iestra:demo:catalog')->assertSuccessful();
+            $this->artisan('iestra:demo:billing')->assertSuccessful();
+            $actor = $this->person('platform-administrator', ['two_factor_confirmed_at' => now()]);
+            $roleId = DB::table('roles')->where('key', 'platform-administrator')->value('id');
+            $permissionIds = DB::table('permissions')->whereIn('key', ['catalog.manage', 'condo.manage', 'billing.grants.manage'])->pluck('id');
+            DB::table('role_permissions')->where('role_id', $roleId)->whereIn('permission_id', $permissionIds)->delete();
+            foreach ($permissionIds as $permissionId) {
+                DB::table('role_permissions')->insert(['role_id' => $roleId, 'permission_id' => $permissionId]);
+            }
+            $original = [
+                'users' => DB::table('demo_seed_records')->where('batch_id', $source['id'])->where('resource', 'users')->count(),
+                'properties' => DB::table('demo_seed_records')->where('batch_id', $source['id'])->where('resource', 'properties')->count(),
+                'history' => DB::table('listing_status_history')->count(),
+                'transactions' => DB::table('billing_transactions')->count(),
+            ];
+            app(RetireDemoBatch::class)->run($actor, false);
+            $preview = app(ResetDemoBatch::class)->run($actor, 'small', 43, true);
+            $this->assertTrue($preview['dry_run']);
+            $this->assertDatabaseHas('demo_seed_batches', ['id' => $source['id'], 'status' => 'completed']);
+            $this->assertSame(1, DB::table('demo_seed_batches')->count());
+
+            $result = app(ResetDemoBatch::class)->run($actor, 'small', 43, false);
+            $this->assertFalse($result['dry_run']);
+            $this->assertNotSame($source['id'], $result['replacement_batch']);
+            $this->assertDatabaseHas('demo_seed_batches', ['id' => $source['id'], 'status' => 'retired']);
+            $this->assertDatabaseHas('demo_seed_batches', ['id' => $result['replacement_batch'], 'profile' => 'small', 'random_seed' => 43, 'status' => 'completed']);
+            $this->assertSame($original['users'], DB::table('demo_seed_records')->where('batch_id', $source['id'])->where('resource', 'users')->count());
+            $this->assertSame($original['properties'], DB::table('demo_seed_records')->where('batch_id', $source['id'])->where('resource', 'properties')->count());
+            $this->assertGreaterThanOrEqual($original['history'], DB::table('listing_status_history')->count());
+            $this->assertSame($original['transactions'], DB::table('billing_transactions')->count());
+            $this->assertSame(15, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', 'users')->count());
+            $this->assertSame(12, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', 'properties')->count());
+            $this->assertSame(10, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', 'condo_developments')->count());
+            $this->assertSame(10, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', 'billing_subscriptions')->count());
+            $this->assertTrue(DB::table('users')->where('email', 'buyer+'.substr($result['replacement_batch'], -8).'@demo.example.test')->exists());
+            $this->assertSame(1, DB::table('demo_retirement_operations')->where('operation_key', 'reset:'.$source['id'].':small:43')->count());
+        } finally {
+            foreach (DB::table('demo_retirement_operations')->whereNotNull('replacement_batch_id')->pluck('replacement_batch_id') as $replacementId) {
+                $credentialPath = storage_path('app/private/iestra-demo-'.$replacementId.'.json');
+                if (is_file($credentialPath)) {
+                    unlink($credentialPath);
+                }
+            }
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_completed_standalone_retirement_does_not_block_populated_reset_preview(): void
+    {
+        $this->useIsolatedTestGuard();
+        $batch = app(DemoSeeder::class)->seed('small', 42);
+        $path = storage_path('app/private/iestra-demo-'.$batch['id'].'.json');
+        try {
+            $actor = $this->person('platform-administrator', ['two_factor_confirmed_at' => now()]);
+            $roleId = DB::table('roles')->where('key', 'platform-administrator')->value('id');
+            $permissionIds = DB::table('permissions')->whereIn('key', ['catalog.manage', 'condo.manage', 'billing.grants.manage'])->pluck('id');
+            foreach ($permissionIds as $permissionId) {
+                DB::table('role_permissions')->insertOrIgnore(['role_id' => $roleId, 'permission_id' => $permissionId]);
+            }
+
+            app(RetireDemoBatch::class)->run($actor, false);
+            $operation = DB::table('demo_retirement_operations')->where('batch_id', $batch['id'])->firstOrFail();
+            $this->assertNull($operation->target_profile);
+            $this->assertSame(1, DB::table('demo_retirement_operation_events')->where('operation_id', $operation->id)->where('event', 'completed')->count());
+
+            $preview = app(ResetDemoBatch::class)->run($actor, 'small', 43, true);
+
+            $this->assertTrue($preview['dry_run']);
+            $this->assertSame($batch['id'], $preview['source_batch']);
+            $this->assertArrayNotHasKey('pending_operation', $preview);
+            $this->assertDatabaseHas('demo_seed_batches', ['id' => $batch['id'], 'status' => 'completed']);
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_standard_populated_reset_retires_and_regenerates_full_registered_targets(): void
+    {
+        $this->useIsolatedTestGuard();
+        Storage::fake('s3');
+        config(['catalog.media_disk' => 's3']);
+        app(CatalogConfiguration::class)->sync();
+        app(ConfigureBilling::class)->handle();
+        $source = app(DemoSeeder::class)->seed('standard', 42);
+        $path = storage_path('app/private/iestra-demo-'.$source['id'].'.json');
+        try {
+            $this->artisan('iestra:demo:catalog')->assertSuccessful();
+            $this->artisan('iestra:demo:billing')->assertSuccessful();
+            $actor = $this->person('platform-administrator', ['two_factor_confirmed_at' => now()]);
+            $roleId = DB::table('roles')->where('key', 'platform-administrator')->value('id');
+            $permissionIds = DB::table('permissions')->whereIn('key', ['catalog.manage', 'condo.manage', 'billing.grants.manage'])->pluck('id');
+            foreach ($permissionIds as $permissionId) {
+                DB::table('role_permissions')->insertOrIgnore(['role_id' => $roleId, 'permission_id' => $permissionId]);
+            }
+
+            $result = app(ResetDemoBatch::class)->run($actor, 'standard', 43, false);
+            $this->assertDatabaseHas('demo_seed_batches', ['id' => $source['id'], 'status' => 'retired']);
+            $this->assertDatabaseHas('demo_seed_batches', ['id' => $result['replacement_batch'], 'profile' => 'standard', 'random_seed' => 43, 'status' => 'completed']);
+            foreach ([['users', 100], ['properties', 24], ['condo_developments', 16], ['billing_subscriptions', 60]] as [$resource, $expected]) {
+                $this->assertSame($expected, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', $resource)->count(), $resource.' registry count');
+            }
+            foreach ([['property_media', 3], ['condo_project_media', 3]] as [$resource, $expected]) {
+                $this->assertSame($expected, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', $resource)->count(), $resource.' registry count');
+                $this->assertSame($expected, DB::table($resource)->whereIn('public_id', DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', $resource)->select('record_id'))->where('status', 'ready')->count(), $resource.' ready count');
+            }
+            app(CatalogSeeder::class)->create($result['replacement_batch']);
+            $this->assertSame(3, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', 'property_media')->count());
+            $this->assertSame(3, DB::table('demo_seed_records')->where('batch_id', $result['replacement_batch'])->where('resource', 'condo_project_media')->count());
+            $this->assertSame(100, DB::table('users')->where('email', 'like', '%+'.substr($result['replacement_batch'], -8).'@demo.example.test')->count());
+            $this->assertSame(1, DB::table('demo_retirement_operation_events')->where('event', 'reset_completed')->count());
+        } finally {
+            foreach (DB::table('demo_retirement_operations')->whereNotNull('replacement_batch_id')->pluck('replacement_batch_id') as $replacementId) {
+                $credentialPath = storage_path('app/private/iestra-demo-'.$replacementId.'.json');
+                if (is_file($credentialPath)) {
+                    unlink($credentialPath);
+                }
+            }
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    public function test_populated_reset_resumes_after_identity_catalog_and_billing_commit_gaps(): void
+    {
+        $this->useIsolatedTestGuard();
+        Storage::fake('s3');
+        config(['catalog.media_disk' => 's3']);
+        app(CatalogConfiguration::class)->sync();
+        app(ConfigureBilling::class)->handle();
+        $source = app(DemoSeeder::class)->seed('small', 42);
+        $path = storage_path('app/private/iestra-demo-'.$source['id'].'.json');
+        try {
+            $this->artisan('iestra:demo:catalog')->assertSuccessful();
+            $this->artisan('iestra:demo:billing')->assertSuccessful();
+            $actor = $this->person('platform-administrator', ['two_factor_confirmed_at' => now()]);
+            $roleId = DB::table('roles')->where('key', 'platform-administrator')->value('id');
+            $permissionIds = DB::table('permissions')->whereIn('key', ['catalog.manage', 'condo.manage', 'billing.grants.manage'])->pluck('id');
+            foreach ($permissionIds as $permissionId) {
+                DB::table('role_permissions')->insertOrIgnore(['role_id' => $roleId, 'permission_id' => $permissionId]);
+            }
+
+            foreach (['identity_batch_ready', 'catalog_ready', 'billing_ready'] as $index => $checkpoint) {
+                $seed = 43 + $index;
+                $this->app->instance(DemoOperationJournal::class, new class($checkpoint) extends DemoOperationJournal
+                {
+                    private bool $armed = true;
+
+                    public function __construct(private string $checkpoint) {}
+
+                    public function record(string $operationId, string $event, array $outcome): void
+                    {
+                        if ($this->armed && $event === $this->checkpoint) {
+                            $this->armed = false;
+                            throw new RuntimeException('Simulated process loss after committed phase.');
+                        }
+                        parent::record($operationId, $event, $outcome);
+                    }
+                });
+                try {
+                    app(ResetDemoBatch::class)->run($actor, 'small', $seed, false);
+                    $this->fail('The injected process interruption should stop this reset attempt.');
+                } catch (RuntimeException $exception) {
+                    $this->assertSame('Simulated process loss after committed phase.', $exception->getMessage());
+                }
+                $operation = DB::table('demo_retirement_operations')->where('target_profile', 'small')->where('target_seed', $seed)->firstOrFail();
+                $replacementId = $operation->replacement_batch_id;
+                $this->assertSame($replacementId, DB::table('demo_seed_batches')->where('id', $replacementId)->value('id'));
+                if ($index === 0) {
+                    foreach ([[$actor, $seed + 1], [$this->person('platform-administrator', ['two_factor_confirmed_at' => now()]), $seed]] as [$requestActor, $requestSeed]) {
+                        try {
+                            app(ResetDemoBatch::class)->run($requestActor, 'small', $requestSeed, false);
+                            $this->fail('A pending reset must block a different actor or target.');
+                        } catch (RuntimeException $exception) {
+                            $this->assertStringContainsString($operation->id, $exception->getMessage());
+                        }
+                    }
+                }
+                if ($checkpoint === 'identity_batch_ready') {
+                    $this->assertSame(0, DB::table('demo_seed_records')->where('batch_id', $replacementId)->where('resource', 'property_sources')->count());
+                } elseif ($checkpoint === 'catalog_ready') {
+                    $this->assertSame(12, DB::table('demo_seed_records')->where('batch_id', $replacementId)->where('resource', 'properties')->count());
+                    $this->assertSame(3, DB::table('property_media as m')->join('demo_seed_records as r', 'r.record_id', '=', 'm.public_id')->where('r.batch_id', $replacementId)->where('m.status', 'ready')->count());
+                } else {
+                    $this->assertSame(10, DB::table('demo_seed_records')->where('batch_id', $replacementId)->where('resource', 'billing_subscriptions')->count());
+                }
+                $this->app->forgetInstance(DemoOperationJournal::class);
+                $resumed = app(ResetDemoBatch::class)->run($actor, 'small', $seed, false);
+                $this->assertSame($replacementId, $resumed['replacement_batch']);
+                $this->assertSame(1, DB::table('demo_retirement_operation_events')->where('operation_id', $operation->id)->where('event', 'reset_completed')->count());
+            }
+        } finally {
+            $this->app->forgetInstance(DemoOperationJournal::class);
+            foreach (DB::table('demo_retirement_operations')->whereNotNull('replacement_batch_id')->pluck('replacement_batch_id') as $replacementId) {
+                $credentialPath = storage_path('app/private/iestra-demo-'.$replacementId.'.json');
+                if (is_file($credentialPath)) {
+                    unlink($credentialPath);
+                }
+            }
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
     }
 
     public function test_free_subscription_retirement_preserves_referenced_accounts_and_history(): void
@@ -180,6 +650,10 @@ final class DemoSeederTest extends TestCase
             $this->assertSame($first, DB::table('demo_seed_records')->where('batch_id', $batch['id'])->count());
             $this->assertSame(12, DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'properties')->count());
             $this->assertSame(10, DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'condo_developments')->count());
+            $this->assertSame(3, DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'property_media')->count());
+            $this->assertSame(3, DB::table('property_media')->whereIn('public_id', DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'property_media')->select('record_id'))->where('status', 'ready')->where('alt', 'like', 'Illustrative demo image%')->where('reuse_authorization', 'like', 'Illustrative demo image only%')->count());
+            $this->assertSame(3, DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'condo_project_media')->count());
+            $this->assertSame(3, DB::table('condo_project_media')->whereIn('public_id', DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'condo_project_media')->select('record_id'))->where('status', 'ready')->where('alt', 'like', 'Illustrative demo image%')->where('reuse_authorization', 'like', 'Illustrative demo image only%')->count());
             $demoListings = DB::table('property_listings')->whereIn('public_id', DB::table('demo_seed_records')->where('batch_id', $batch['id'])->where('resource', 'property_listings')->select('record_id'));
             $this->assertGreaterThan(0, (clone $demoListings)->where('transaction_type', 'rent')->count());
             $this->assertSame(0, (clone $demoListings)->where('transaction_type', 'rent')->where(fn ($query) => $query->whereNull('rental_period')->orWhere('rental_period', '<>', 'month'))->count());

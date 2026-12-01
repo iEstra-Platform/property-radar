@@ -16,7 +16,7 @@ final class DemoSeeder
     public function __construct(private DemoGuard $guard, private IdentitySeeder $identity, private GeographySeeder $geography, private SecurityAudit $audit) {}
 
     /** @return array{id:string,count:int,reused:bool} */
-    public function seed(string $profile, int $seed): array
+    public function seed(string $profile, int $seed, ?string $targetBatchId = null): array
     {
         $this->guard->assertSafe();
         if (! in_array($profile, ['small', 'standard'], true) || $seed < 0 || $seed > 2147483647) {
@@ -26,7 +26,13 @@ final class DemoSeeder
             throw new RuntimeException('Another demo operation is running.');
         }
         try {
-            $existing = DB::table('demo_seed_batches')->whereIn('status', ['running', 'completed', 'partial'])->first();
+            $existing = $targetBatchId ? DB::table('demo_seed_batches')->where('id', $targetBatchId)->first() : null;
+            if ($existing && $existing->status === 'completed' && $existing->profile === $profile && (int) $existing->random_seed === $seed) {
+                return ['id' => $existing->id, 'count' => DB::table('demo_seed_records')->where('batch_id', $existing->id)->where('resource', 'users')->count(), 'reused' => true];
+            }
+            if (! $existing) {
+                $existing = DB::table('demo_seed_batches')->whereIn('status', ['running', 'completed', 'partial'])->first();
+            }
             if ($existing) {
                 if ($existing->status === 'completed' && $existing->profile === $profile && (int) $existing->random_seed === $seed) {
                     DB::transaction(function () use ($existing) {
@@ -40,7 +46,7 @@ final class DemoSeeder
                 }
                 throw new RuntimeException('An existing demo batch must be reviewed before starting another.');
             }
-            $batch = strtolower((string) Str::ulid());
+            $batch = $targetBatchId ?? strtolower((string) Str::ulid());
             $path = storage_path('app/private/iestra-demo-'.$batch.'.json');
             if (! is_dir(dirname($path)) && ! mkdir(dirname($path), 0700, true) && ! is_dir(dirname($path))) {
                 throw new RuntimeException('Could not create private demo credential directory.');
@@ -78,15 +84,17 @@ final class DemoSeeder
                 if (is_file($path)) {
                     unlink($path);
                 }
-                try {
-                    DB::table('demo_seed_batches')->insert([
-                        'id' => $batch, 'profile' => $profile, 'random_seed' => $seed,
-                        'generator_version' => 'identity-1', 'reference_date' => now()->toDateString(),
-                        'status' => 'failed', 'counts' => '{}', 'failure' => get_class($error),
-                        'started_at' => now(), 'completed_at' => now(),
-                    ]);
-                } catch (Throwable) {
-                    // Preserve the original error if the database cannot record the failure.
+                if ($targetBatchId === null) {
+                    try {
+                        DB::table('demo_seed_batches')->insert([
+                            'id' => $batch, 'profile' => $profile, 'random_seed' => $seed,
+                            'generator_version' => 'identity-1', 'reference_date' => now()->toDateString(),
+                            'status' => 'failed', 'counts' => '{}', 'failure' => get_class($error),
+                            'started_at' => now(), 'completed_at' => now(),
+                        ]);
+                    } catch (Throwable) {
+                        // Preserve the original error if the database cannot record the failure.
+                    }
                 }
                 throw $error;
             }

@@ -48,6 +48,7 @@ export interface CatalogOption {
   category?: string;
   psgc_code?: string | null;
   parent_id?: string | null;
+  parent_name?: string | null;
 }
 export interface PropertyListing {
   id: string;
@@ -69,10 +70,12 @@ export interface PropertyListing {
   barangay: string | null;
   source: string;
   thumbnail_url?: string | null;
+  thumbnail_alt?: string | null;
 }
 export interface PropertyMedia {
   id: string;
   alt: string;
+  reuse_authorization?: string;
   url: string;
   thumbnail_url?: string;
 }

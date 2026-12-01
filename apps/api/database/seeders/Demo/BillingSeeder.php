@@ -15,6 +15,12 @@ final class BillingSeeder
     public function create(string $batch): int
     {
         $this->guard->assertSafe();
+
+        return DB::transaction(fn () => $this->createWithinTransaction($batch));
+    }
+
+    private function createWithinTransaction(string $batch): int
+    {
         $fixture = DB::table('demo_seed_batches')->where('id', $batch)->where('status', 'completed')->lockForUpdate()->first();
         if (! $fixture) {
             throw new RuntimeException('A completed demo batch is required.');

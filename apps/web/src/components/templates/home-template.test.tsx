@@ -51,6 +51,20 @@ describe("homepage inventory", () => {
     expect(screen.getByText("Condo developments are temporarily unavailable. Please try again later.")).toBeInTheDocument();
   });
 
+  it("does not send coordinates when a location callback arrives after unmount", async () => {
+    let success!: PositionCallback;
+    const location = { getCurrentPosition: vi.fn((callback: PositionCallback) => { success = callback; }) };
+    vi.stubGlobal("navigator", {geolocation: location});
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const view = render(<HomeTemplate {...props([], [])}/>);
+    fireEvent.click(screen.getByRole("button", {name: "Use my location"}));
+    expect(location.getCurrentPosition).toHaveBeenCalledOnce();
+    view.unmount();
+    await act(async () => success({coords: {latitude: 10.3, longitude: 123.9, accuracy: 50}} as GeolocationPosition));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("restores a city and keeps each collection loading until its own response arrives", async () => {
     localStorage.setItem("iestra.home.city", cityId);
     let resolveProperties!: (response: Response) => void;
@@ -117,5 +131,55 @@ describe("homepage inventory", () => {
     await act(async () => releaseOld(Response.json({data: [{...property, title: "Old city listing"}]})));
     expect(screen.queryByText("Old city listing")).not.toBeInTheDocument();
     expect(screen.getByText("Mandaue listing")).toBeInTheDocument();
+  });
+
+  it("keeps geolocation failure as a recoverable manual-selection state", async () => {
+    const getCurrentPosition = vi.fn((_success: PositionCallback, failure: PositionErrorCallback) => failure({ code: 1, message: "denied" } as GeolocationPositionError));
+    vi.stubGlobal("navigator", {geolocation: {getCurrentPosition}});
+    render(<HomeTemplate {...props([], [])}/>);
+    fireEvent.click(screen.getByRole("button", {name: "Use my location"}));
+    expect(await screen.findByText("Location permission was denied or timed out. Choose a city to browse.")).toHaveAttribute("role", "status");
+    expect(screen.getByRole("button", {name: "Choose location"})).toBeEnabled();
+  });
+
+  it("does not use a city preference as a shared response cache across city feeds", async () => {
+    localStorage.setItem("iestra.home.city", cityId);
+    const secondCity = "01m8pxtbp287w0a0yxggkjxkh9";
+    const requests: string[] = [];
+    const fetchMock = vi.fn((url: string | URL | Request) => {
+      const path = String(url);
+      requests.push(path);
+      const parsed = new URL(path, "http://localhost");
+      if (parsed.pathname.endsWith("/catalog/lookups/locations")) {
+        const id = parsed.searchParams.get("id");
+        const q = parsed.searchParams.get("q");
+        const data = id
+          ? [{id, name: id === cityId ? "Liloan" : "Mandaue City", level: "city"}]
+          : q ? [{id: secondCity, name: "Mandaue City", level: "city", parent_name: "Fixture Province"}] : [];
+        return Promise.resolve(Response.json({data, pagination: {next_cursor: null}}));
+      }
+      if (parsed.pathname.endsWith("/properties")) {
+        const id = parsed.searchParams.get("location");
+        return Promise.resolve(Response.json({data: [{...property, id: `property-${id}`, title: `Property ${id}`}]}));
+      }
+      if (parsed.pathname.endsWith("/condos")) {
+        const id = parsed.searchParams.get("city");
+        return Promise.resolve(Response.json({data: [{...development, id: `condo-${id}`, name: `Condo ${id}`}]}));
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<HomeTemplate {...props([], [])}/>);
+    expect(await screen.findByText(`Property ${cityId}`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {name: "Change location"}));
+    const picker = screen.getByRole("region", {name: "Location"});
+    fireEvent.change(within(picker).getByRole("textbox", {name: "Find a location"}), {target: {value: "Mandaue"}});
+    await waitFor(() => expect(requests.some(path => path.includes("locations?q=Mandaue"))).toBe(true));
+    fireEvent.change(within(picker).getByRole("combobox", {name: "Location"}), {target: {value: secondCity}});
+    expect(await screen.findByText(`Property ${secondCity}`)).toBeInTheDocument();
+    expect(screen.getByText(`Condo ${secondCity}`)).toBeInTheDocument();
+    expect(requests.some(path => path.includes(`properties?location=${secondCity}`))).toBe(true);
+    expect(requests.some(path => path.includes(`condos?city=${secondCity}`))).toBe(true);
+    expect(localStorage.getItem("iestra.home.city")).toBe(secondCity);
   });
 });

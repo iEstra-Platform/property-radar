@@ -347,7 +347,7 @@ export function Discovery({
                           }).format(new Date(listing.last_checked_at))
                         : "unknown",
                       image: listing.thumbnail_url
-                        ? { src: listing.thumbnail_url, alt: listing.title }
+                        ? { src: listing.thumbnail_url, alt: listing.thumbnail_alt ?? listing.title }
                         : undefined,
                       children: (
                         <label>

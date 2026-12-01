@@ -15,6 +15,8 @@ export function BillingPortal({ view }: { view: "pricing" | "subscription" | "in
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [demoAvailable, setDemoAvailable] = useState(false);
+  const [demoCheckout, setDemoCheckout] = useState<{ attempt: string; invoice_number: string; amount_minor: number; currency: string } | null>(null);
   useEffect(() => {
     let active = true;
     const task = async () => {
@@ -32,6 +34,9 @@ export function BillingPortal({ view }: { view: "pricing" | "subscription" | "in
       } catch (reason) { if (active) setError(errorMessage(reason)); }
     };
     void task();
+    if (view === "pricing") {
+      void api<{ data: { available: boolean; pending_checkout: { attempt: string; invoice_number: string; amount_minor: number; currency: string } | null } }>("/billing/demo/availability").then(response => { if (active) { setDemoAvailable(response.data.available); setDemoCheckout(response.data.pending_checkout); } }).catch(() => { if (active) setDemoAvailable(false); });
+    }
     return () => { active = false; };
   }, [view]);
 
@@ -40,6 +45,26 @@ export function BillingPortal({ view }: { view: "pricing" | "subscription" | "in
     try {
       const response = await api<{ data: { checkout_url: string; message: string } }>("/billing/checkout", { method: "POST", body: JSON.stringify({ price_id: priceId }) });
       window.location.assign(response.data.checkout_url);
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function startDemo(priceId: string) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await api<{ data: { attempt: string; invoice_number: string; amount_minor: number; currency: string } }>("/billing/demo/checkout", { method: "POST", body: JSON.stringify({ price_id: priceId }) });
+      setDemoCheckout(response.data);
+    } catch (reason) { setError(errorMessage(reason)); }
+    finally { setBusy(false); }
+  }
+
+  async function demoOutcome(outcome: "success" | "failure" | "pending" | "cancelled") {
+    if (!demoCheckout) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await api<{ data: { status: string } }>(`/billing/demo/checkout/${demoCheckout.attempt}`, { method: "POST", body: JSON.stringify({ outcome }) });
+      setNotice(`Demo payment status: ${response.data.status}.`);
+      if (outcome !== "pending") setDemoCheckout(null);
     } catch (reason) { setError(errorMessage(reason)); }
     finally { setBusy(false); }
   }
@@ -60,8 +85,9 @@ export function BillingPortal({ view }: { view: "pricing" | "subscription" | "in
   return <section className="account-panel">
     <p className="eyebrow">BILLING</p><h1>{title}</h1>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
-    {view === "pricing" && <><p>Prices are shown in PHP. Payment availability depends on provider configuration. Your plan activates only after PayMongo confirms payment; automatic renewal is not enabled.</p><div className="property-grid">{plans.map(plan => <article className="property-card" key={plan.price_id}><h2>{plan.name}</h2><p>{plan.description}</p><strong>{money(plan.amount_minor)} / {plan.interval === "month" ? "month" : "year"}</strong><ul>{Object.entries(plan.features).slice(0, 6).map(([key, value]) => <li key={key}>{key.replaceAll(".", " ")}: {typeof value === "boolean" ? value ? "Included" : "Not included" : value}</li>)}</ul><Button disabled={busy || plan.amount_minor === 0} onClick={() => void subscribe(plan.price_id)}>{plan.amount_minor === 0 ? "Free plan" : "Choose plan"}</Button></article>)}</div></>}
-    {view === "subscription" && (summary ? <>{summary.subscription ? <><h2>Current plan: {summary.subscription.plan_name}</h2><dl className="detail-facts"><div><dt>Status</dt><dd>{summary.subscription.status.replaceAll("_", " ")}</dd></div><div><dt>Next payment</dt><dd>{summary.subscription.renewal_at ? new Date(summary.subscription.renewal_at).toLocaleDateString("en-PH") : "Manual renewal"}</dd></div><div><dt>Plan price</dt><dd>{money(summary.subscription.amount_minor, summary.subscription.currency)} / {summary.subscription.interval}</dd></div></dl><p>Automatic renewal is not enabled for this checkout. We will not charge a saved payment method.</p>{summary.subscription.status === "active" && <Button disabled={busy} onClick={() => void cancel()}>Cancel plan</Button>}</> : <><p>You do not have an active paid subscription.</p><a href="/pricing">Compare plans</a></>}</> : <p>Loading subscription…</p>)}
+    {view === "pricing" && demoAvailable && <div><h2>Local demo payment</h2><p>Demo payment — no real money will be charged. Available only for registered local demo accounts.</p>{demoCheckout && <div><p>{demoCheckout.invoice_number}: {money(demoCheckout.amount_minor, demoCheckout.currency)}</p>{(["success", "failure", "pending", "cancelled"] as const).map(outcome => <Button key={outcome} disabled={busy} onClick={() => void demoOutcome(outcome)}>{outcome === "success" ? "Simulate success" : outcome === "failure" ? "Simulate failure" : outcome === "pending" ? "Keep pending" : "Cancel demo payment"}</Button>)}</div>}</div>}
+    {view === "pricing" && <><p>Prices are shown in PHP. Payment availability depends on provider configuration. Your plan activates after payment is confirmed; automatic renewal is not enabled.</p><div className="property-grid">{plans.map(plan => <article className="property-card" key={plan.price_id}><h2>{plan.name}</h2><p>{plan.description}</p><strong>{money(plan.amount_minor)} / {plan.interval === "month" ? "month" : "year"}</strong><ul>{Object.entries(plan.features).slice(0, 6).map(([key, value]) => <li key={key}>{key.replaceAll(".", " ")}: {typeof value === "boolean" ? value ? "Included" : "Not included" : value}</li>)}</ul><Button disabled={busy || plan.amount_minor === 0} onClick={() => void subscribe(plan.price_id)}>{plan.amount_minor === 0 ? "Free plan" : "Choose plan"}</Button>{demoAvailable && plan.amount_minor > 0 && <Button disabled={busy || demoCheckout !== null} onClick={() => void startDemo(plan.price_id)}>Try demo checkout</Button>}</article>)}</div></>}
+    {view === "subscription" && (summary ? <>{summary.subscription ? <><h2>Current plan: {summary.subscription.plan_name}</h2><dl className="detail-facts"><div><dt>Status</dt><dd>{summary.subscription.status.replaceAll("_", " ")}</dd></div><div><dt>Access until</dt><dd>{summary.subscription.period_end ? new Date(summary.subscription.period_end).toLocaleDateString("en-PH") : "Not specified"}</dd></div><div><dt>Plan price</dt><dd>{money(summary.subscription.amount_minor, summary.subscription.currency)} / {summary.subscription.interval}</dd></div></dl><p>Automatic renewal is not enabled for this checkout. We will not charge a saved payment method.</p>{summary.subscription.status === "active" && <Button disabled={busy} onClick={() => void cancel()}>Cancel plan</Button>}</> : <><p>You do not have an active paid subscription.</p><a href="/pricing">Compare plans</a></>}</> : <p>Loading subscription…</p>)}
     {(view === "invoices" || view === "payments") && (rows.length ? <div className="table-scroll"><table><thead><tr>{Object.keys(rows[0] ?? {}).filter(key => key !== "id").map(key => <th key={key}>{key.replaceAll("_", " ")}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={String(row.id ?? index)}>{Object.entries(row).filter(([key]) => key !== "id").map(([key,value]) => <td key={key}>{key.endsWith("_minor") && typeof value === "number" ? money(value) : value == null ? "—" : String(value)}</td>)}</tr>)}</tbody></table></div> : <p>No {view === "invoices" ? "invoices" : "payments"} recorded.</p>)}
   </section>;
 }

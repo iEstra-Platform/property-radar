@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Presentation\BillingAdministrationController;
 use App\Modules\Billing\Presentation\BillingController;
+use App\Modules\Billing\Presentation\DemoPaymentController;
 use App\Modules\Billing\Presentation\PayMongoWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,6 +11,9 @@ Route::post('webhooks/paymongo', PayMongoWebhookController::class)->middleware('
 Route::middleware(['auth:sanctum', 'identity.session', 'verified'])->prefix('billing')->group(function () {
     Route::get('account', [BillingController::class, 'summary']);
     Route::post('checkout', [BillingController::class, 'checkout'])->middleware('throttle:security');
+    Route::get('demo/availability', [DemoPaymentController::class, 'availability']);
+    Route::post('demo/checkout', [DemoPaymentController::class, 'checkout'])->middleware('throttle:security');
+    Route::post('demo/checkout/{attempt}', [DemoPaymentController::class, 'outcome'])->whereUuid('attempt')->middleware('throttle:security');
     Route::post('subscription/cancel', [BillingController::class, 'cancel'])->middleware(['throttle:security', 'recent-auth']);
     Route::get('invoices', [BillingController::class, 'invoices']);
     Route::get('payments', [BillingController::class, 'payments']);

@@ -61,6 +61,7 @@ export function LocationPicker({
         {choices.map((place) => (
           <option key={place.id} value={place.id}>
             {place.name} · {place.level}
+            {place.parent_name ? ` · ${place.parent_name}` : ""}
             {place.psgc_code ? ` · ${place.psgc_code}` : ""}
           </option>
         ))}

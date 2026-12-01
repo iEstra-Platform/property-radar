@@ -49,6 +49,21 @@ test.describe("Condominium discovery accessibility and errors", () => {
     await expect(page.getByText("0 developments shown")).toHaveCount(0);
     await expect(page.locator(".condo-results [role=alert]")).toBeVisible();
   });
+
+  test("keeps property and condo discovery within the viewport at review widths", async ({ page }) => {
+    for (const width of [360, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, selector] of [["/properties", ".discovery-page"], ["/condos", ".condo-discovery"]]) {
+        await page.goto(path);
+        await expect(page.locator(selector)).toBeVisible();
+        const metrics = await page.evaluate(() => ({
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+        }));
+        expect(metrics.document, `${path} overflows at ${width}px`).toBeLessThanOrEqual(metrics.viewport);
+      }
+    }
+  });
 });
 
  test("homepage previews distinct collections in the selected city", async ({ page }) => {
@@ -57,7 +72,7 @@ test.describe("Condominium discovery accessibility and errors", () => {
   await page.getByRole("button", {name:"Choose location"}).click();
   const picker = page.getByRole("region", {name:"Location"});
   await picker.getByLabel("Find a location").fill("Liloan");
-  const option = picker.getByRole("option", {name:/Liloan/});
+  const option = picker.getByRole("option", {name:/Liloan.*Cebu/});
   await expect(option).toBeAttached();
   const cityId = await option.getAttribute("value");
   await picker.getByLabel("Location", {exact:true}).selectOption(cityId!);
@@ -84,7 +99,7 @@ test.describe("Condominium discovery accessibility and errors", () => {
   await page.getByRole("button", {name:"Choose location"}).click();
   const picker = page.getByRole("region", {name:"Location"});
   await picker.getByLabel("Find a location").fill("Browser fixture city");
-  const option = picker.getByRole("option", {name:/Browser fixture city/});
+  const option = picker.getByRole("option", {name:/Browser fixture city.*Browser fixture region/});
   await expect(option).toBeAttached();
   await picker.getByLabel("Location", {exact:true}).selectOption((await option.getAttribute("value"))!);
   const condos = page.getByRole("region", {name:"Condo developments in Browser fixture city"});

@@ -43,17 +43,17 @@ final class ReportingQuery
         $subscriptions = DB::table('billing_subscriptions')->selectRaw("COUNT(*) FILTER (WHERE status IN ('active','scheduled_cancellation','past_due')) AS active_subscriptions")
             ->selectRaw("COUNT(*) FILTER (WHERE status = 'trialing') AS trial_subscriptions")
             ->selectRaw("COUNT(*) FILTER (WHERE status = 'cancelled' AND updated_at >= ? AND updated_at < ?) AS cancelled_subscriptions", [$from, $to])->first();
-        $financial = DB::table('billing_transactions')->where('status', 'confirmed')->where('paid_at', '>=', $from)->where('paid_at', '<', $to)
+        $financial = DB::table('billing_transactions')->where('provider', '<>', 'local_demo')->where('status', 'confirmed')->where('paid_at', '>=', $from)->where('paid_at', '<', $to)
             ->selectRaw("COALESCE(SUM(gross_minor) FILTER (WHERE transaction_type = 'charge'),0) AS gross_collections_minor")
             ->selectRaw("COALESCE(SUM(gross_minor) FILTER (WHERE transaction_type = 'chargeback'),0) AS chargebacks_minor")
             ->selectRaw("COALESCE(SUM(gateway_fee_minor) FILTER (WHERE transaction_type = 'charge'),0) AS gateway_fees_minor")
             ->selectRaw("COALESCE(SUM(settlement_minor) FILTER (WHERE transaction_type = 'charge'),0) AS recorded_net_settlements_minor")
             ->selectRaw("COUNT(*) FILTER (WHERE transaction_type = 'charge') AS confirmed_charges")->first();
         $refunds = DB::table('billing_refunds')->where('status', 'succeeded')->where('updated_at', '>=', $from)->where('updated_at', '<', $to)->sum('amount_minor');
-        $invoice = DB::table('billing_invoices')->where('status', 'open')->where(function (Builder $q) use ($to) {
+        $invoice = DB::table('billing_invoices')->where('status', 'open')->whereNotExists(fn (Builder $q) => $q->selectRaw('1')->from('demo_seed_records as demo')->where('demo.resource', 'billing_invoices')->where('demo.created_by_batch', true)->whereColumn('demo.record_id', 'billing_invoices.public_id'))->where(function (Builder $q) use ($to) {
             $q->whereNull('due_at')->orWhere('due_at', '<', $to);
         })->sum('total_minor');
-        $failedPayments = DB::table('billing_payment_attempts')->where('status', 'failed')->where('updated_at', '>=', $from)->where('updated_at', '<', $to)->count();
+        $failedPayments = DB::table('billing_payment_attempts')->where('provider', '<>', 'local_demo')->where('status', 'failed')->where('updated_at', '>=', $from)->where('updated_at', '<', $to)->count();
 
         $catalog = DB::table('property_listings')->selectRaw("COUNT(*) FILTER (WHERE status = 'published') AS published_listings")
             ->selectRaw("COUNT(*) FILTER (WHERE status = 'pending_verification') AS pending_listing_verifications")->first();

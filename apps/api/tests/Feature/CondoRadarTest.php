@@ -110,6 +110,14 @@ final class CondoRadarTest extends TestCase
         $this->getJson('/api/v1/condos/'.$privateSlug)->assertNotFound();
         $this->postJson('/api/v1/condos/'.$id.'/save')->assertCreated();
         $this->getJson('/api/v1/condos/saved')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
+        $otherBuyer = $this->person('buyer');
+        $this->login($otherBuyer);
+        $this->getJson('/api/v1/condos/'.$slug)->assertOk()->assertJsonPath('data.id', $id);
+        $this->getJson('/api/v1/condos/saved')->assertOk()->assertJsonCount(0, 'data');
+        $this->deleteJson('/api/v1/condos/'.$id.'/save')->assertOk();
+        $this->getJson('/api/v1/condos/saved')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertDatabaseHas('saved_development_references', ['user_id' => $this->owner->id, 'development_id' => DB::table('condo_developments')->where('public_id', $id)->value('id')]);
+        $this->assertDatabaseMissing('saved_development_references', ['user_id' => $otherBuyer->id, 'development_id' => DB::table('condo_developments')->where('public_id', $id)->value('id')]);
         $this->deleteJson('/api/v1/condos/'.$id.'/save')->assertOk();
         $this->getJson('/api/v1/condos/saved')->assertJsonCount(0, 'data');
     }

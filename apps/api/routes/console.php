@@ -2,7 +2,9 @@
 
 use App\Modules\Administration\Application\Audit;
 use App\Modules\Billing\Application\ConfigureBilling;
+use App\Modules\Billing\Application\DemoPayment;
 use App\Modules\Billing\Application\RegenerateDemoSubscriptions;
+use App\Modules\Billing\Application\RetireDemoPaidSubscriptions;
 use App\Modules\Billing\Application\RetireDemoSubscriptions;
 use App\Modules\Catalog\Application\CatalogConfiguration;
 use App\Modules\Catalog\Application\CorrectLegacyDemoCatalog;
@@ -13,6 +15,8 @@ use App\Modules\Demo\Application\DemoPurge;
 use App\Modules\Demo\Application\DemoReset;
 use App\Modules\Demo\Application\DemoSeeder;
 use App\Modules\Demo\Application\DemoTargetGuard;
+use App\Modules\Demo\Application\ResetDemoBatch;
+use App\Modules\Demo\Application\RetireDemoBatch;
 use App\Modules\Identity\Application\AccountSessions;
 use App\Modules\Identity\Application\IdentityConfiguration;
 use App\Modules\Identity\Application\OwnerProtection;
@@ -28,6 +32,25 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+
+Artisan::command('iestra:demo:retry-payment {event : Local demo event ID}', function () {
+    $id = $this->argument('event');
+    if (! is_string($id) || ! ctype_digit($id) || (int) $id < 1) {
+        $this->error('A valid event ID is required.');
+
+        return 1;
+    }
+    try {
+        $result = app(DemoPayment::class)->retryEvent((int) $id);
+        $this->info('Demo event processed: '.$result['status']);
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error('Demo event could not be retried; inspect its status and failure code.');
+
+        return 1;
+    }
+});
 
 Artisan::command('iestra:demo:seed {--profile=} {--seed=}', function () {
     try {
@@ -143,6 +166,61 @@ Artisan::command('iestra:demo:retire-subscriptions {actor : Public ID of an MFA-
         $actor = User::where('public_id', $this->argument('actor'))->firstOrFail();
         $result = app(RetireDemoSubscriptions::class)->run($actor, ! $this->option('confirm'));
         $this->info(($result['dry_run'] ? 'Preview: ' : 'Retired: ').$result['eligible'].' eligible, '.$result['blocked'].' blocked, '.$result['retired'].' already cancelled. Accounts and history are retained.');
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
+
+Artisan::command('iestra:demo:retire-paid-subscriptions {actor : Public ID of an MFA-enrolled finance administrator} {--confirm}', function () {
+    try {
+        $actor = User::where('public_id', $this->argument('actor'))->firstOrFail();
+        $result = app(RetireDemoPaidSubscriptions::class)->run($actor, ! $this->option('confirm'));
+        $this->info(($result['dry_run'] ? 'Preview: ' : 'Retired: ').$result['eligible'].' eligible, '.$result['blocked'].' blocked, '.$result['retired'].' already cancelled. Invoices, payment attempts, transactions, ledger entries, and prior history are retained.');
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
+
+Artisan::command('iestra:demo:retire-populated {actor : MFA-enrolled administrator with catalog, condo, and billing permissions} {--confirm}', function () {
+    try {
+        $actor = User::where('public_id', $this->argument('actor'))->firstOrFail();
+        $result = app(RetireDemoBatch::class)->run($actor, ! $this->option('confirm'));
+        $this->info($result['dry_run'] ? 'Preview only; no changes made.' : 'Domain retirement complete; financial, audit, and history records retained.');
+        foreach ($result['domains'] as $domain => $counts) {
+            $this->line($domain.': '.json_encode($counts, JSON_THROW_ON_ERROR));
+        }
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
+
+Artisan::command('iestra:demo:reset-populated {actor : MFA-enrolled platform owner with catalog, condo, and billing permissions} {profile : small or standard} {seed : Integer generator seed} {--confirm}', function () {
+    try {
+        $actor = User::where('public_id', $this->argument('actor'))->firstOrFail();
+        $result = app(ResetDemoBatch::class)->run($actor, (string) $this->argument('profile'), (int) $this->argument('seed'), ! $this->option('confirm'));
+        $this->info($result['dry_run'] ? 'Preview only; no changes made.' : 'Populated fixture reset and regeneration completed; source financial, audit, identity, and domain history was retained.');
+        $this->line('Source batch: '.$result['source_batch']);
+        if (isset($result['pending_operation'])) {
+            $this->line('Pending operation: '.$result['pending_operation'].'; replacement batch: '.$result['replacement_batch']);
+            $this->line('Recorded phases: '.collect($result['events'])->pluck('event')->implode(', '));
+        }
+        if (! $result['dry_run']) {
+            $this->line('Replacement batch: '.$result['replacement_batch']);
+            $this->line('Catalog: '.json_encode($result['catalog'], JSON_THROW_ON_ERROR));
+            $this->line('Free subscriptions: '.$result['subscriptions']);
+        }
 
         return 0;
     } catch (Throwable $error) {

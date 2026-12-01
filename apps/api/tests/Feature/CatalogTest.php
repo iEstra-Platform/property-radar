@@ -123,6 +123,21 @@ class CatalogTest extends TestCase
         $this->getJson('/api/v1/catalog/home-locations')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $expected);
     }
 
+    public function test_location_lookup_disambiguates_duplicate_city_names_with_the_parent_name(): void
+    {
+        $region = app(Places::class)->save($this->owner, ['name' => 'Duplicate city region', 'level' => 'region', 'reason' => 'Isolated duplicate-name test']);
+        $firstProvince = app(Places::class)->save($this->owner, ['name' => 'First fixture province', 'level' => 'province', 'parent_id' => $region, 'reason' => 'Isolated duplicate-name test']);
+        $secondProvince = app(Places::class)->save($this->owner, ['name' => 'Second fixture province', 'level' => 'province', 'parent_id' => $region, 'reason' => 'Isolated duplicate-name test']);
+        app(Places::class)->save($this->owner, ['name' => 'Duplicate fixture city', 'level' => 'city', 'parent_id' => $firstProvince, 'reason' => 'Isolated duplicate-name test']);
+        app(Places::class)->save($this->owner, ['name' => 'Duplicate fixture city', 'level' => 'city', 'parent_id' => $secondProvince, 'reason' => 'Isolated duplicate-name test']);
+
+        $response = $this->getJson('/api/v1/catalog/lookups/locations?q=Duplicate%20fixture%20city&level=city')->assertOk()->assertJsonCount(2, 'data');
+        $parents = collect($response->json('data'))->pluck('parent_name')->sort()->values()->all();
+        $this->assertSame(['First fixture province', 'Second fixture province'], $parents);
+        $this->assertCount(2, collect($response->json('data'))->pluck('id')->unique());
+        $this->getJson('/api/v1/catalog/lookups/locations?id='.$response->json('data.0.id'))->assertOk()->assertJsonPath('data.0.parent_name', $response->json('data.0.parent_name'));
+    }
+
     public function test_physical_properties_are_shared_and_duplicate_advertisements_are_rejected(): void
     {
         $property = $this->property();
@@ -231,6 +246,13 @@ class CatalogTest extends TestCase
         $detail = $this->getJson('/api/v1/properties/'.$slug)->assertOk();
         $this->assertStringNotContainsString('PRIVATE-FIXTURE-ADDRESS', $detail->getContent());
         $detail->assertJsonPath('data.contact', null)->assertJsonPath('data.coordinate_precision', 'approximate');
+
+        $buyer = $this->person('buyer');
+        $this->login($buyer, true);
+        $this->getJson('/api/v1/properties?q=Distinctive')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $listing);
+        $buyerDetail = $this->getJson('/api/v1/properties/'.$slug.'?listing='.$listing)->assertOk();
+        $this->assertStringNotContainsString('PRIVATE-FIXTURE-ADDRESS', $buyerDetail->getContent());
+        $this->getJson('/api/v1/admin/catalog/properties/'.$property)->assertForbidden();
     }
 
     public function test_blank_source_permission_is_not_public_in_feed_or_detail(): void

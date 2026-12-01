@@ -99,7 +99,8 @@ final class DiscoveryQuery
     public function lightweight(Builder $q): Builder
     {
         return $q->select(['l.id', 'l.public_id', 'p.public_id as property_id', 'p.slug', 'l.title', 'l.asking_price_minor', 'l.currency', 'l.transaction_type', 'l.rental_period', 'l.status', 'l.last_checked_at', 'l.published_at', 'l.price_sort', 'l.price_sort_high', 't.name as property_type', 'p.lot_area', 'p.floor_area', 'p.bedrooms', 'c.name as city', 'b.name as barangay', 's.name as source'])
-            ->selectSub(DB::table('property_media as m')->whereColumn('m.property_id', 'p.id')->where('m.status', 'ready')->whereRaw('length(trim(m.reuse_authorization)) > 0')->orderBy('m.sort_order')->orderBy('m.id')->limit(1)->select('m.public_id'), 'thumbnail_id');
+            ->selectSub(DB::table('property_media as m')->whereColumn('m.property_id', 'p.id')->where('m.status', 'ready')->whereRaw('length(trim(m.reuse_authorization)) > 0')->orderBy('m.sort_order')->orderBy('m.id')->limit(1)->select('m.public_id'), 'thumbnail_id')
+            ->selectSub(DB::table('property_media as m')->whereColumn('m.property_id', 'p.id')->where('m.status', 'ready')->whereRaw('length(trim(m.reuse_authorization)) > 0')->orderBy('m.sort_order')->orderBy('m.id')->limit(1)->select('m.alt'), 'thumbnail_alt');
     }
 
     public function feed(Request $request): JsonResponse

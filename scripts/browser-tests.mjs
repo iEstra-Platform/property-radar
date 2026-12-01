@@ -86,7 +86,7 @@ try {
         throw new Error(`${app} build does not target the isolated browser API; rebuild without --skip-build.`);
     }
   }
-  run("pnpm", ["exec", "playwright", "test"]);
+  run("pnpm", ["exec", "playwright", "test", ...process.argv.slice(2)]);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

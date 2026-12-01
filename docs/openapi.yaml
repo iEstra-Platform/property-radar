@@ -11,6 +11,28 @@
     }
   ],
   "paths": {
+    "/billing/demo/availability": {
+      "get": {
+        "summary": "Check local demo checkout availability and pending attempt",
+        "description": "Requires an authenticated verified individual account. Available only on the explicitly enabled guarded local target.",
+        "responses": {"200": {"description": "Availability and the account's pending checkout, if any"}, "401": {"description": "Authentication required"}}
+      }
+    },
+    "/billing/demo/checkout": {
+      "post": {
+        "summary": "Start a local fictional checkout",
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["price_id"], "properties": {"price_id": {"type": "string"}}}}}},
+        "responses": {"201": {"description": "Registered demo attempt created"}, "404": {"description": "Demo account not found"}, "409": {"description": "A current subscription already exists"}}
+      }
+    },
+    "/billing/demo/checkout/{attempt}": {
+      "post": {
+        "summary": "Generate and process a fictional local payment outcome",
+        "parameters": [{"name": "attempt", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["outcome"], "properties": {"outcome": {"enum": ["success", "failure", "pending", "cancelled"]}}}}}},
+        "responses": {"200": {"description": "Simulated outcome recorded"}, "404": {"description": "Attempt not owned by the account"}, "409": {"description": "Attempt is no longer pending"}}
+      }
+    },
     "/catalog/home-locations": {
       "get": {
         "summary": "Configured homepage locations backed by existing geography",
