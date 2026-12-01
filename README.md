@@ -13,6 +13,8 @@ docker compose up --build --wait --wait-timeout 300
 
 Bootstrap generates ignored `.env` with unique local credentials and preserves existing files. Compose builds from lockfiles, starts database and Redis, applies migrations once, and starts API, Next.js web/admin, Horizon, scheduler, Python heartbeat, Nginx, MinIO and Mailpit. Initial builds need internet and several minutes. Migration auto-run is development only, never a production deployment policy.
 
+Phase 12 fixture development is in progress. The current identity-only, disabled-by-default local seeder and its safety limitations are documented in [demo seeders](docs/DEMO_SEEDERS.md); property fixtures and simulated payments are not yet available.
+
 - Public application: [localhost:8080](http://localhost:8080)
 - Administration: [localhost:8081](http://localhost:8081)
 - API: [liveness](http://localhost:8080/api/v1/health), [readiness](http://localhost:8080/api/v1/ready)

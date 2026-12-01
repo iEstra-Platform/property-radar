@@ -10,11 +10,12 @@ import { Button, Input } from "../../components/atoms";
 import { moneyLabel, minorToPeso, pesoToMinor } from "@propertyradar/validation";
 import { Dialog } from "../../components/molecules/dialog";
 import { useMobileFilters } from "../../hooks/use-mobile-filters";
+import { DevelopmentCard } from "./development-card";
 
 type Development = {
   id: string; name: string; slug: string; status: string; developer: string;
   developer_slug: string; city: string | null; address: string | null;
-  min_verified_price_minor: number | null; max_verified_price_minor: number | null;
+  min_verified_price_minor: number | null; max_verified_price_minor: number | null; status_source?: string | null;
   min_verified_monthly_equity_minor?: number | null;
   available_unit_type_count: number | null; latest_verified_construction_at: string | null;
   turnover_summary: string | null; target_turnover_at: string | null;
@@ -52,7 +53,7 @@ function FilterLookup({label,resource,value,onChange}:{label:string;resource:str
 }
 export function CondoDiscovery({title,status}:{title:string;status?:string}) {
   const path=usePathname(); const router=useRouter(); const params=useSearchParams(); const mobileFilters=useMobileFilters();
-  const [values,setValues]=useState<Record<string,string>>({q:params.get("q")??"",developer:params.get("developer")??"",city:params.get("city")??"",unit_type:params.get("unit_type")??"",min_price:params.get("min_price")??"",max_price:params.get("max_price")??"",max_monthly_equity:params.get("max_monthly_equity")??"",turnover_from:params.get("turnover_from")??"",turnover_to:params.get("turnover_to")??"",sort:params.get("sort")??"newest"});
+  const [values,setValues]=useState<Record<string,string>>({market:params.get("market")??"",q:params.get("q")??"",developer:params.get("developer")??"",city:params.get("city")??"",unit_type:params.get("unit_type")??"",min_price:params.get("min_price")??"",max_price:params.get("max_price")??"",max_monthly_equity:params.get("max_monthly_equity")??"",turnover_from:params.get("turnover_from")??"",turnover_to:params.get("turnover_to")??"",sort:params.get("sort")??"newest"});
   const [debounced,setDebounced]=useState(values); const [cursorState,setCursorState]=useState({key:"",value:""}); const [selected,setSelected]=useState<string[]>([]); const [notice,setNotice]=useState(""); const [pending,setPending]=useState(false);
   useEffect(()=>{const timer=setTimeout(()=>setDebounced(values),300);return()=>clearTimeout(timer);},[values]);
   const filterKey=JSON.stringify([debounced,status]);const cursor=cursorState.key===filterKey?cursorState.value:"";
@@ -70,21 +71,17 @@ export function CondoDiscovery({title,status}:{title:string;status?:string}) {
       <MoneyFilter label="Minimum price (₱)" value={values.min_price??""} onChange={value=>update("min_price",value)}/>
       <MoneyFilter label="Maximum price (₱)" value={values.max_price??""} onChange={value=>update("max_price",value)}/>
       <MoneyFilter label="Maximum monthly equity (₱)" value={values.max_monthly_equity??""} onChange={value=>update("max_monthly_equity",value)}/>
-      <label>Target turnover from</label><Input type="date" value={values.turnover_from} onChange={e=>update("turnover_from",e.target.value)}/>
-      <label>Target turnover to</label><Input type="date" value={values.turnover_to} onChange={e=>update("turnover_to",e.target.value)}/>
+      <label htmlFor="turnover-from">Target turnover from</label><Input id="turnover-from" type="date" value={values.turnover_from} onChange={e=>update("turnover_from",e.target.value)}/>
+      <label htmlFor="turnover-to">Target turnover to</label><Input id="turnover-to" type="date" value={values.turnover_to} onChange={e=>update("turnover_to",e.target.value)}/>
       <label htmlFor="condo-sort">Sort</label><select id="condo-sort" value={values.sort} onChange={e=>update("sort",e.target.value)}><option value="newest">Recently added</option><option value="price_low">Lowest verified price</option><option value="price_high">Highest verified price</option><option value="turnover">Target turnover</option></select>
     </div>;
   return <section className="condo-discovery">
-    <div className="condo-heading"><div><p className="eyebrow">IESTRA CONDOS</p><h1>{title}</h1><p>Compare published project information, verified offer ranges and construction updates with their sources.</p></div><Link href={`/condos/compare${selected.length?`?ids=${selected.join(",")}`:""}`}>Compare developments ({selected.length}/4)</Link></div>
+    <div className="condo-heading"><div><p className="eyebrow">IESTRA CONDOS</p><h1>{title}</h1><p>Compare published project information, verified offer ranges and construction updates with their sources.</p>{values.market === "cebu" && <p>Cebu market · <button type="button" onClick={()=>update("market","")}>Show all locations</button></p>}</div><Link href={`/condos/compare${selected.length?`?ids=${selected.join(",")}`:""}`}>Compare developments ({selected.length}/4)</Link></div>
     <nav className="condo-categories" aria-label="Development lifecycle">{sections.map(([href,label])=><Link key={href} href={href} aria-current={path===href?"page":undefined}>{label}</Link>)}</nav>
-    <div className="condo-layout"><aside aria-label="Development filters">{mobileFilters ? <Dialog title="Development filters" description="Adjust filters to update the developments." trigger={<Button type="button">Filters</Button>}>{filterForm}</Dialog> : filterForm}</aside><div className="condo-results"><div className="condo-results-meta">{!result.ready?"Loading developments…":`${rows.length} developments shown`}</div>
+    <div className="condo-layout"><aside aria-label="Development filters">{mobileFilters ? <Dialog title="Development filters" description="Adjust filters to update the developments." trigger={<Button type="button">Filters</Button>}>{filterForm}</Dialog> : filterForm}</aside><div className="condo-results"><div className="condo-results-meta">{!result.ready?"Loading developments…":result.error?"Developments unavailable":`${rows.length} developments shown`}</div>
       {result.error&&<p role="alert" className="form-error">{result.error}</p>}{notice&&<p role="status">{notice}</p>}
       {rows.length===0&&result.ready&&!result.error&&<div className="empty-state"><h2>No matching developments</h2><p>There are no published project records for these filters. Try a broader search.</p></div>}
-      <div className="condo-grid">{rows.map(item=><article className="condo-card" key={item.id}>
-        <Link href={`/condos/${item.slug}`} className="condo-card-link">{item.thumbnail_id?<Image src={item.thumbnail_id} alt="" width={680} height={390} unoptimized/>:<div className="condo-image-empty">Project image unavailable</div>}
-          <div className="condo-card-body"><p className="eyebrow">{item.developer}</p><h2>{item.name}</h2><p>{[item.city,item.address].filter(Boolean).join(" · ")||"Location not specified"}</p><strong>{item.min_verified_price_minor==null?"Price not disclosed":`${money(item.min_verified_price_minor)}${item.max_verified_price_minor&&item.max_verified_price_minor!==item.min_verified_price_minor?` – ${money(item.max_verified_price_minor)}`:""}`}</strong><dl><div><dt>Status</dt><dd>{item.status.replaceAll("_"," ")}</dd></div><div><dt>Unit types</dt><dd>{item.available_unit_type_count??"Unknown"}</dd></div><div><dt>Turnover</dt><dd>{item.turnover_summary??(item.target_turnover_at??"Unknown")}</dd></div><div><dt>Last verified</dt><dd>{item.last_verified_at?new Intl.DateTimeFormat("en-PH",{dateStyle:"medium"}).format(new Date(item.last_verified_at)):"Not verified"}</dd></div></dl></div>
-        </Link><div className="condo-card-actions"><label><input type="checkbox" checked={selected.includes(item.id)} disabled={!selected.includes(item.id)&&selected.length>=4} onChange={e=>setSelected(old=>e.target.checked?[...old,item.id]:old.filter(id=>id!==item.id))}/> Compare</label><Button type="button" disabled={pending} onClick={()=>void save(item.id)}>Save development</Button></div>
-      </article>)}</div>
+      <div className="condo-grid">{rows.map(item=><DevelopmentCard key={item.id} item={item}><div className="condo-card-actions"><label><input type="checkbox" checked={selected.includes(item.id)} disabled={!selected.includes(item.id)&&selected.length>=4} onChange={e=>setSelected(old=>e.target.checked?[...old,item.id]:old.filter(id=>id!==item.id))}/> Compare</label><Button type="button" disabled={pending} onClick={()=>void save(item.id)}>Save development</Button></div></DevelopmentCard>)}</div>
       {result.data?.pagination.next_cursor&&<Button type="button" onClick={()=>setCursorState({key:filterKey,value:result.data!.pagination.next_cursor!})}>Load more</Button>}
     </div></div>
   </section>;

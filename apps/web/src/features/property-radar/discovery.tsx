@@ -243,6 +243,7 @@ export function Discovery({
             Compare current offers and check the original source before making a
             decision.
           </p>
+          {values.market === "cebu" && <p>Cebu market · <button type="button" onClick={() => set("market", "")}>Show all locations</button></p>}
         </div>
         <Link
           href={`/properties/compare${comparison.length ? `?ids=${comparison.join(",")}` : ""}`}
@@ -268,9 +269,11 @@ export function Discovery({
         <div>
           <div className="results-toolbar">
             <p aria-live="polite">
-              {data.ready
-                ? `${data.data?.data.length ?? 0} offers on this page`
-                : "Loading offers…"}
+              {!data.ready
+                ? "Loading offers…"
+                : data.error
+                  ? "Offers unavailable"
+                  : `${data.data?.data.length ?? 0} offers on this page`}
             </p>
             <div>
               <label htmlFor="property-sort" className="sr-only">

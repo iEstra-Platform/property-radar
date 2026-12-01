@@ -2,6 +2,7 @@
 
 namespace App\Modules\CondoRadar\Application;
 
+use App\Modules\Catalog\Application\CebuMarket;
 use App\Support\Http\ApiResponse;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -15,12 +16,16 @@ final class Discovery
     {
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'], 'status' => ['nullable', Rule::in(['upcoming', 'announced', 'upcoming_launch', 'pre_selling', 'under_construction', 'completed', 'ready_for_occupancy', 'turnover_ongoing', 'operational', 'cancelled', 'unknown'])],
-            'developer' => ['nullable', 'ulid'], 'city' => ['nullable', 'ulid'], 'unit_type' => ['nullable', 'ulid'],
+            'developer' => ['nullable', 'ulid'], 'city' => ['nullable', 'ulid'], 'unit_type' => ['nullable', 'ulid'], 'market' => ['nullable', Rule::in(['cebu'])],
             'min_price' => ['nullable', 'integer', 'min:0', 'max:900000000000000'], 'max_price' => ['nullable', 'integer', 'min:0', 'max:900000000000000', 'gte:min_price'],
             'max_monthly_equity' => ['nullable', 'integer', 'min:0', 'max:900000000000000'], 'turnover_from' => ['nullable', 'date_format:Y-m-d'], 'turnover_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:turnover_from'],
             'sort' => ['nullable', Rule::in(['newest', 'price_low', 'price_high', 'turnover'])], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'], 'cursor' => ['nullable', 'string', 'max:2048'],
         ]);
         $q = $this->publicQuery();
+        if (($filters['market'] ?? null) === 'cebu') {
+            CebuMarket::constrain($q, 'city.id');
+            $q->where('status_source.active', true)->whereRaw('length(trim(status_source.reuse_authorization)) > 0');
+        }
         if (! empty($filters['q'])) {
             $q->where('d.name', 'ilike', '%'.addcslashes($filters['q'], '%_\\').'%');
         }
@@ -63,7 +68,7 @@ final class Discovery
             'turnover' => $q->selectRaw("COALESCE(d.target_turnover_at,DATE '9999-12-31') AS cursor_turnover_sort")->orderBy('cursor_turnover_sort')->orderBy('d.id'),
             default => $q->orderByDesc('d.id'),
         };
-        $columns = ['d.public_id', 'd.name', 'd.slug', 'd.status', 'd.address', 'd.description', 'd.claimed_tower_count', 'd.verified_tower_count', 'd.claimed_unit_count', 'd.verified_unit_count', 'd.announced_at', 'd.launch_at', 'd.construction_started_at', 'd.target_turnover_at', 'd.actual_turnover_at', 'd.last_verified_at', 'dev.name as developer', 'dev.slug as developer_slug', 'dev.official_website', 'city.name as city', 's.min_verified_price_minor', 's.max_verified_price_minor', 's.min_verified_monthly_equity_minor', 's.available_unit_type_count', 's.latest_verified_construction_at', 's.turnover_summary', 'd.id'];
+        $columns = ['d.public_id', 'd.name', 'd.slug', 'd.status', 'd.address', 'd.description', 'd.claimed_tower_count', 'd.verified_tower_count', 'd.claimed_unit_count', 'd.verified_unit_count', 'd.announced_at', 'd.launch_at', 'd.construction_started_at', 'd.target_turnover_at', 'd.actual_turnover_at', 'd.last_verified_at', 'dev.name as developer', 'dev.slug as developer_slug', 'dev.official_website', 'city.name as city', 'status_source.name as status_source', 's.min_verified_price_minor', 's.max_verified_price_minor', 's.min_verified_monthly_equity_minor', 's.available_unit_type_count', 's.latest_verified_construction_at', 's.turnover_summary', 'd.id'];
         $columns[] = DB::raw('(SELECT m.public_id FROM condo_project_media m WHERE m.development_id=d.id AND m.status=\'ready\' ORDER BY m.sort_order,m.id LIMIT 1) AS thumbnail_id');
         if (($filters['sort'] ?? 'newest') === 'price_low') {
             $columns[] = DB::raw('COALESCE(s.min_verified_price_minor,9223372036854775807) AS cursor_price_low');

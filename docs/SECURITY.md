@@ -1,5 +1,7 @@
 # Security
 
+Development fixture generation is disabled by default and checks local application mode, explicit enablement, configured database and role, and the actual connected PostgreSQL database, role and resolved server address. The currently implemented cleanup is restricted to registered identity records and preserves referenced accounts and the last owner. Administrator MFA remains mandatory. No simulator is implemented or enabled. See `DEMO_SEEDERS.md` for remaining restrictions.
+
 Financial reporting endpoints require active Sanctum session, verified email, administrator/MFA middleware, and `reporting.read`; detailed user billing history additionally checks `billing.read`. Transaction projections omit raw provider event bodies and database identifiers. CSV exports require `reporting.export`, recent authentication, an administrative reason and an audit event. Export files use private object storage, escape spreadsheet formula-leading text, and are served only to the requesting administrator or platform owner for 24 hours. XLSX/PDF generation, retention cleanup, and a dedicated access-approval threshold remain pending.
 
 No production secrets are committed. Generate unique local values with scripts/bootstrap.py; .env remains private. Local gateway/mail/storage ports bind loopback. Production requires TLS, trusted ingress configuration, private dependencies, least-privilege DB roles, backups/restore validation and an agreed Philippine privacy/retention policy before release.

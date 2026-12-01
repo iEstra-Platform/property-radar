@@ -20,3 +20,4 @@ phase-development/
 *.tsbuildinfo
 apps/api/storage/framework/cache/*
 !apps/api/storage/framework/cache/.gitignore
+apps/api/storage/app/private/iestra-demo-*.json

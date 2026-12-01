@@ -112,6 +112,17 @@ class CatalogTest extends TestCase
         $this->getJson('/api/v1/catalog/home-locations')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $expected)->assertJsonPath('data.0.name', 'Fixture municipality');
     }
 
+    public function test_home_locations_include_independent_cities_only_in_the_configured_region(): void
+    {
+        config(['catalog.home_locations' => ['province' => 'Fixture province', 'regions' => ['Fixture region'], 'independent_cities' => ['Fixture independent city'], 'cities' => ['Fixture independent city']]]);
+        $region = app(Places::class)->save($this->owner, ['name' => 'Fixture region', 'level' => 'region', 'reason' => 'Test geography']);
+        $other = app(Places::class)->save($this->owner, ['name' => 'Other fixture region', 'level' => 'region', 'reason' => 'Test geography']);
+        $expected = app(Places::class)->save($this->owner, ['name' => 'Fixture independent city', 'level' => 'city', 'parent_id' => $region, 'reason' => 'Test geography']);
+        app(Places::class)->save($this->owner, ['name' => 'Fixture independent city', 'level' => 'city', 'parent_id' => $other, 'reason' => 'Test geography']);
+
+        $this->getJson('/api/v1/catalog/home-locations')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $expected);
+    }
+
     public function test_physical_properties_are_shared_and_duplicate_advertisements_are_rejected(): void
     {
         $property = $this->property();
@@ -124,6 +135,35 @@ class CatalogTest extends TestCase
         $this->assertSame(2, DB::table('property_listings')->count());
         $duplicate = $this->propertyInput(['canonical_reference' => DB::table('properties')->value('canonical_reference')]);
         $this->postJson('/api/v1/admin/catalog/properties', $duplicate)->assertUnprocessable();
+    }
+
+    public function test_cebu_market_feed_is_bounded_ordered_and_excludes_ineligible_sources(): void
+    {
+        $regionId = DB::table('geography_cities')->where('public_id', $this->city)->value('region_id');
+        $provinceId = DB::table('geography_provinces')->insertGetId(['region_id' => $regionId, 'name' => 'Cebu']);
+        DB::table('geography_cities')->where('public_id', $this->city)->update(['province_id' => $provinceId]);
+        $property = $this->property();
+        $ids = [];
+        for ($i = 0; $i < 7; $i++) {
+            $ids[] = $this->listing($property, ['title' => 'Cebu fixture '.$i]);
+        }
+        DB::table('property_listings')->whereIn('public_id', $ids)->update(['published_at' => '2026-01-01 00:00:00+00']);
+        $draft = $this->listing($property, ['title' => 'Unpublished Cebu fixture'], false);
+        $expected = array_reverse(array_slice($ids, 1));
+        $result = $this->getJson('/api/v1/properties?market=cebu&per_page=6')->assertOk()->assertJsonCount(6, 'data');
+        $this->assertSame($expected, array_column($result->json('data'), 'id'));
+        $this->assertNotContains($draft, array_column($result->json('data'), 'id'));
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->getJson('/api/v1/properties?market=cebu&per_page=1')->assertOk();
+        $queryCount = count(DB::getQueryLog());
+        DB::flushQueryLog();
+        $this->getJson('/api/v1/properties?market=cebu&per_page=6')->assertOk();
+        $this->assertSame($queryCount, count(DB::getQueryLog()));
+        DB::disableQueryLog();
+        DB::table('property_sources')->where('public_id', $this->source)->update(['active' => false]);
+        $this->getJson('/api/v1/properties?market=cebu&per_page=6')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/properties?market=unapproved')->assertUnprocessable();
     }
 
     public function test_lifecycle_requires_independent_current_verification_and_never_implies_sold(): void

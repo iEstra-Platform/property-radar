@@ -1,5 +1,7 @@
 # Architecture
 
+Phase 12's initial Demo module tracks local identity fixture batches in the existing database. It is explicitly enabled and target-guarded; it does not introduce a new stack or a payment simulator. See `DEMO_SEEDERS.md` for scope and outstanding work.
+
 See ADRs for decisions. One platform, two product domains and four application processes.
 
 | Path | Responsibility |

@@ -87,5 +87,21 @@ DB::transaction(function () {
             'reason' => 'Test-only browser fixture publication.', 'actor_id' => $owner->id,
         ]);
     }
+    // Cebu inventory is isolated test data, never loaded into the local application database.
+    $cebuCityId = DB::table('geography_cities')->where('name', 'Liloan')->where('province_id', $provinceId)->value('id');
+    $cebuProperty = DB::table('properties')->where('canonical_reference', 'browser-cebu-fixture')->value('id');
+    if (! $cebuProperty) {
+        $cebuProperty = DB::table('properties')->insertGetId(['canonical_reference' => 'browser-cebu-fixture', 'slug' => 'browser-cebu-fixture', 'title' => 'Browser Cebu fixture property', 'property_type_id' => $type, 'lot_area' => 120, 'bedrooms' => 2, 'created_by' => $owner->id]);
+        DB::table('property_locations')->insert(['property_id' => $cebuProperty, 'region_id' => $regionId, 'province_id' => $provinceId, 'city_id' => $cebuCityId, 'coordinate_precision' => 'unknown']);
+        DB::table('property_listings')->insert(['property_id' => $cebuProperty, 'source_id' => $sourceId, 'external_reference' => 'browser-cebu-fixture', 'original_url' => 'https://example.com/browser-cebu-fixture', 'title' => 'Browser Cebu fixture listing', 'transaction_type' => 'rent', 'status' => 'published', 'asking_price_minor' => null, 'last_checked_at' => now(), 'published_at' => now(), 'created_by' => $owner->id, 'verified_property_revision' => 1]);
+    }
+    $condoSource = DB::table('condo_sources')->where('name', 'Browser fixture condo source')->value('id')
+        ?? DB::table('condo_sources')->insertGetId(['name' => 'Browser fixture condo source', 'url' => 'https://example.com', 'source_type' => 'developer', 'reuse_authorization' => 'Isolated browser test fixture', 'active' => true]);
+    $developer = DB::table('condo_developers')->where('slug', 'browser-fixture-developer')->value('id')
+        ?? DB::table('condo_developers')->insertGetId(['name' => 'Browser fixture developer', 'slug' => 'browser-fixture-developer', 'status' => 'active']);
+    if (! DB::table('condo_developments')->where('slug', 'browser-cebu-development')->exists()) {
+        DB::table('condo_developments')->insert(['developer_id' => $developer, 'status_source_id' => $condoSource, 'city_id' => $cebuCityId, 'name' => 'Browser Cebu fixture development', 'slug' => 'browser-cebu-development', 'status' => 'pre_selling', 'is_published' => true, 'last_verified_at' => null]);
+    }
+
 });
 echo "Isolated browser fixtures initialized.\n";

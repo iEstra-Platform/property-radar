@@ -12,6 +12,10 @@ x-api-env: &api-env
   DB_DATABASE: propertyradar
   DB_USERNAME: propertyradar
   DB_PASSWORD: ${POSTGRES_PASSWORD:?Generate local credentials}
+  DEMO_SEED_ENABLED: ${DEMO_SEED_ENABLED:-false}
+  DEMO_SEED_PROFILE: ${DEMO_SEED_PROFILE:-standard}
+  DEMO_RANDOM_SEED: ${DEMO_RANDOM_SEED:-20261201}
+  DEMO_PAYMENT_ENABLED: ${DEMO_PAYMENT_ENABLED:-false}
   REDIS_HOST: redis
   CACHE_STORE: redis
   SESSION_DRIVER: redis

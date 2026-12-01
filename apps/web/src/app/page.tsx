@@ -10,11 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [listings, foreclosures, developments, locations] = await Promise.all([
-    getPublicData<PublicListing>("/properties?per_page=6"),
-    getPublicData<PublicListing>("/properties?foreclosed=1&per_page=4"),
-    getPublicData<PublicDevelopment>("/condos?per_page=6"),
+  const [listings, developments, locations] = await Promise.all([
+    getPublicData<PublicListing>("/properties?market=cebu&sort=newest&per_page=6", { fresh: true }),
+    getPublicData<PublicDevelopment>("/condos?market=cebu&sort=newest&per_page=6", { fresh: true }),
     getPublicData<{id:string;name:string}>("/catalog/home-locations"),
   ]);
-  return <HomeTemplate listings={listings.data} foreclosures={foreclosures.data} developments={developments.data.filter((item) => item.last_verified_at)} locations={locations.data} unavailable={Boolean(listings.unavailable || foreclosures.unavailable || developments.unavailable)} />;
+  return <HomeTemplate listings={listings} developments={developments} locations={locations.data} />;
 }

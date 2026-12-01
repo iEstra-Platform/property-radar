@@ -14,7 +14,7 @@
     "/catalog/home-locations": {
       "get": {
         "summary": "Configured homepage locations backed by existing geography",
-        "description": "Returns at most 20 cities linked to the configured province. An empty array means no matching geography records are available.",
+        "description": "Returns at most 20 configured cities linked to the configured province or configured independent cities linked to an allowed region. An empty array means no matching geography records are available.",
         "responses": {
           "200": {
             "description": "Public city identifiers and names",
@@ -5673,6 +5673,12 @@
         "security": [],
         "parameters": [
           {
+            "name": "market",
+            "in": "query",
+            "description": "Restrict results to the configured Cebu province and independent cities, with an active source and recorded reuse authorization.",
+            "schema": { "type": "string", "enum": ["cebu"] }
+          },
+          {
             "name": "transaction",
             "in": "query",
             "schema": {
@@ -5960,6 +5966,12 @@
         "description": "Cursor-paginated public feed. Default page size is 24; maximum is 50. Supports lifecycle, developer, city, unit type, PHP minor-unit price, monthly equity, turnover date and sort filters.",
         "security": [],
         "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "description": "Restrict results to the configured Cebu province and independent cities, with an active source and recorded reuse authorization.",
+            "schema": { "type": "string", "enum": ["cebu"] }
+          },
           {
             "name": "q",
             "in": "query",

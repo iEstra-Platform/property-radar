@@ -4,17 +4,100 @@ use App\Modules\Administration\Application\Audit;
 use App\Modules\Billing\Application\ConfigureBilling;
 use App\Modules\Catalog\Application\CatalogConfiguration;
 use App\Modules\Catalog\Infrastructure\ExpireListings;
+use App\Modules\Demo\Application\DemoPurge;
+use App\Modules\Demo\Application\DemoSeeder;
+use App\Modules\Demo\Application\DemoTargetGuard;
 use App\Modules\Identity\Application\AccountSessions;
 use App\Modules\Identity\Application\IdentityConfiguration;
 use App\Modules\Identity\Application\OwnerProtection;
 use App\Modules\Identity\Infrastructure\User;
 use App\Modules\Ingestion\Infrastructure\CollectSourceRun;
 use App\Modules\Intelligence\Infrastructure\RefreshMarketSummaries;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+
+Artisan::command('iestra:demo:seed {--profile=} {--seed=}', function () {
+    try {
+        $profile = $this->option('profile') ?? config('demo.profile');
+        $seed = $this->option('seed') ?? config('demo.seed');
+        if (! is_string($profile) || ! is_numeric($seed) || ! ctype_digit((string) $seed) || (float) $seed > 2147483647) {
+            throw new RuntimeException('Choose a valid profile and non-negative integer seed.');
+        }
+        $result = app(DemoSeeder::class)->seed($profile, (int) $seed);
+        $this->info(($result['reused'] ? 'Existing' : 'Created').' identity-only demo batch '.$result['id'].' with '.$result['count'].' users. Other domains are not yet seeded.');
+        $this->line('Retrieve credentials with php artisan iestra:demo:accounts. Administrator MFA remains required.');
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
+
+Artisan::command('iestra:demo:status', function () {
+    try {
+        app(DemoTargetGuard::class)->assertSafe();
+        $rows = DB::table('demo_seed_batches')->orderByDesc('started_at')->limit(20)->get(['id', 'profile', 'random_seed', 'status', 'counts', 'started_at', 'completed_at']);
+        $this->table(['Batch', 'Profile', 'Seed', 'Status', 'Counts', 'Started', 'Completed'], $rows->map(fn ($row) => (array) $row)->all());
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
+
+Artisan::command('iestra:demo:accounts', function () {
+    try {
+        app(DemoTargetGuard::class)->assertSafe();
+        $batch = DB::table('demo_seed_batches')->whereIn('status', ['completed', 'partial'])->orderByDesc('started_at')->value('id');
+        if (! is_string($batch)) {
+            throw new RuntimeException('No completed demo batch exists.');
+        }
+        $path = storage_path('app/private/iestra-demo-'.$batch.'.json');
+        if (! is_file($path)) {
+            throw new RuntimeException('The private credentials file is unavailable.');
+        }
+        $accounts = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        $emails = DB::table('users')->whereIn('public_id', DB::table('demo_seed_records')->where('batch_id', $batch)->where('resource', 'users')->whereNull('removed_at')->select('record_id'))->pluck('email')->all();
+        $this->warn('Demo credentials are sensitive. Administrator MFA enrollment is required.');
+        foreach ($accounts as $email => $password) {
+            if (in_array($email, $emails, true)) {
+                $this->line($email.'  '.$password);
+            }
+        }
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
+
+Artisan::command('iestra:demo:purge {--dry-run} {--confirm}', function () {
+    try {
+        $dry = (bool) $this->option('dry-run');
+        if (! $dry && ! $this->option('confirm')) {
+            throw new RuntimeException('Use --dry-run to preview, or --confirm to remove eligible demo records.');
+        }
+        $result = app(DemoPurge::class)->run($dry);
+        $this->info(($dry ? 'Preview for ' : 'Cleanup of ').$result['batch'].': '.$result['eligible'].' eligible users; '.$result['blocked'].' preserved because of references or owner protection.');
+        $this->line('Immutable audit events remain. Credential files are removed after complete cleanup and retained if records are blocked.');
+
+        return 0;
+    } catch (Throwable $error) {
+        $this->error($error instanceof QueryException ? 'The database operation failed; details are withheld.' : $error->getMessage());
+
+        return 1;
+    }
+});
 
 Artisan::command('billing:configure', function () {
     app(ConfigureBilling::class)->handle();

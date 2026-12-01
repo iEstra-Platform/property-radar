@@ -1,5 +1,7 @@
 # Database conventions
 
+Phase 12 adds `demo_seed_batches` and `demo_seed_records` to track fixture ownership and removal. Current generation and selective cleanup cover identities only; they do not disable append-only triggers. The guard refuses the test and browser databases for real demo operations. See `DEMO_SEEDERS.md` for limits and the safe preview process.
+
 PostgreSQL/PostGIS is required, including in integration tests. All connection sessions use UTC. Tables use Laravel snake_case conventions. Internal keys are BIGINT; exposed resources use unique ULID public IDs where appropriate. Identity User resolves routes by public_id and hides internal ID, password and remember token. Do not serialize raw models for future public APIs; use selective API resources.
 
 Current relationships: sessions.user_id is a nullable indexed foreign key to users.id with SET NULL on deletion. Users have unique email and public_id indexes. Sanctum token polymorphic ownership uses its indexed tokenable pair (polymorphic relations cannot have a conventional single-table foreign key); application deletion must revoke tokens. Password-reset email is a primary key. Queue jobs and failed jobs retain Laravel indexes. Redis handles live cache, sessions and queues.

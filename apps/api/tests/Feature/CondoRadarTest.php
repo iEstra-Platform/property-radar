@@ -72,6 +72,33 @@ final class CondoRadarTest extends TestCase
         $this->assertTrue(Str::isUlid($first->json('data.0.id')));
     }
 
+    public function test_cebu_market_feed_is_bounded_ordered_and_requires_an_active_source(): void
+    {
+        $region = DB::table('geography_regions')->insertGetId(['name' => 'Fixture region']);
+        $province = DB::table('geography_provinces')->insertGetId(['region_id' => $region, 'name' => 'Cebu']);
+        $city = DB::table('geography_cities')->insertGetId(['region_id' => $region, 'province_id' => $province, 'name' => 'Fixture Cebu city']);
+        $outside = DB::table('geography_cities')->insertGetId(['region_id' => $region, 'name' => 'Outside fixture city']);
+        $ids = [];
+        for ($i = 0; $i < 7; $i++) {
+            $ids[] = $this->development(['city_id' => $city, 'name' => 'Cebu fixture '.$i]);
+        }
+        $this->development(['city_id' => $outside]);
+        $this->development(['city_id' => $city, 'is_published' => false]);
+        $result = $this->getJson('/api/v1/condos?market=cebu&per_page=6')->assertOk()->assertJsonCount(6, 'data');
+        $this->assertSame(array_reverse(array_slice($ids, 1)), array_column($result->json('data'), 'id'));
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->getJson('/api/v1/condos?market=cebu&per_page=1')->assertOk();
+        $queryCount = count(DB::getQueryLog());
+        DB::flushQueryLog();
+        $this->getJson('/api/v1/condos?market=cebu&per_page=6')->assertOk();
+        $this->assertSame($queryCount, count(DB::getQueryLog()));
+        DB::disableQueryLog();
+        DB::table('condo_sources')->where('public_id', $this->source)->update(['active' => false]);
+        $this->getJson('/api/v1/condos?market=cebu&per_page=6')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/condos?market=unapproved')->assertUnprocessable();
+    }
+
     public function test_detail_and_saved_development_use_public_ids_and_isolate_unpublished_projects(): void
     {
         $id = $this->development();

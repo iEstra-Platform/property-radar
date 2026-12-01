@@ -2,6 +2,7 @@
 
 namespace App\Modules\PropertyRadar\Application;
 
+use App\Modules\Catalog\Application\CebuMarket;
 use App\Support\Http\ApiResponse;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -16,7 +17,7 @@ final class DiscoveryQuery
     public function filters(Request $request): array
     {
         return $request->validate([
-            'q' => ['nullable', 'string', 'max:120'], 'transaction' => ['nullable', Rule::in(['sale', 'rent', 'auction'])],
+            'q' => ['nullable', 'string', 'max:120'], 'market' => ['nullable', Rule::in(['cebu'])], 'transaction' => ['nullable', Rule::in(['sale', 'rent', 'auction'])],
             'category' => ['nullable', Rule::in(['residential', 'land', 'commercial'])], 'type' => ['nullable', 'ulid'], 'location' => ['nullable', 'ulid'], 'source' => ['nullable', 'ulid'],
             'foreclosed' => ['nullable', 'boolean'], 'bank_acquired' => ['nullable', 'boolean'], 'government_acquired' => ['nullable', 'boolean'], 'resale' => ['nullable', 'boolean'],
             'min_price' => ['nullable', 'integer', 'min:0', 'max:900000000000000'], 'max_price' => ['nullable', 'integer', 'min:0', 'max:900000000000000', ...($request->filled('min_price') ? ['gte:min_price'] : [])],
@@ -45,6 +46,10 @@ final class DiscoveryQuery
     public function filtered(array $filters): Builder
     {
         $q = $this->published();
+        if (($filters['market'] ?? null) === 'cebu') {
+            CebuMarket::constrain($q, 'c.id');
+            $q->whereRaw('length(trim(s.reuse_authorization)) > 0');
+        }
         if (! empty($filters['q'])) {
             $q->where('l.title', 'ilike', '%'.addcslashes($filters['q'], '%_\\').'%');
         }
