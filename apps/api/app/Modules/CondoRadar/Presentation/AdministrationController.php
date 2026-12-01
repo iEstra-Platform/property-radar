@@ -120,6 +120,9 @@ final class AdministrationController
         }
         $table = $schema['table'];
         $public = DB::transaction(function () use ($table, $data, $id, $actor, $resource, $reason, &$before) {
+            if ($resource === 'sources' && $id) {
+                DB::select('SELECT pg_advisory_xact_lock(73121)');
+            }
             if ($id) {
                 $row = DB::table($table)->where('public_id', $id)->lockForUpdate()->first();
                 abort_unless($row !== null, 404);
@@ -134,6 +137,18 @@ final class AdministrationController
                 $public = DB::table($table)->where('id', $data['id'])->value('public_id');
             }
             $after = DB::table($table)->where('public_id', $public)->first();
+            if ($resource === 'sources' && $id) {
+                // A precomputed summary can contain claims from this source. Remove it
+                // in the same transaction so a revocation cannot leave stale public values.
+                $sourceId = $after->id;
+                $offerDevelopments = DB::table('condo_offers as offer')->join('condo_unit_types as unit', 'unit.id', '=', 'offer.unit_type_id')->where('offer.source_id', $sourceId)->select('unit.development_id');
+                $paymentDevelopments = DB::table('condo_payment_schedules as payment')->join('condo_offers as offer', 'offer.id', '=', 'payment.offer_id')->join('condo_unit_types as unit', 'unit.id', '=', 'offer.unit_type_id')->where('payment.source_id', $sourceId)->select('unit.development_id');
+                $updateDevelopments = DB::table('condo_construction_updates')->where('source_id', $sourceId)->select('development_id');
+                $turnoverDevelopments = DB::table('condo_turnover_schedules')->where('source_id', $sourceId)->select('development_id');
+                DB::table('condo_development_summaries')->where(function ($query) use ($offerDevelopments, $paymentDevelopments, $updateDevelopments, $turnoverDevelopments) {
+                    $query->whereIn('development_id', $offerDevelopments)->orWhereIn('development_id', $paymentDevelopments)->orWhereIn('development_id', $updateDevelopments)->orWhereIn('development_id', $turnoverDevelopments);
+                })->delete();
+            }
             if ($resource === 'payment-schedules') {
                 DB::table('condo_payment_schedules')->where('offer_id', $after->offer_id)->where('id', '<>', $after->id)->whereNull('superseded_at')->update(['superseded_at' => now(), 'updated_at' => now()]);
             }

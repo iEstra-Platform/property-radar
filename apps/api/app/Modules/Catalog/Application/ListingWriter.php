@@ -23,10 +23,10 @@ final class ListingWriter
         $data = validator($input, [
             'property_id' => ['required', 'ulid', Rule::exists('properties', 'public_id')->whereNull('archived_at')],
             'source_id' => ['required', 'ulid', Rule::exists('property_sources', 'public_id')->where('active', true)],
-            'organization_id' => ['nullable', 'ulid', Rule::exists('organizations', 'public_id')->where('status', 'active')],
+            'contact_user_id' => ['nullable', 'ulid', Rule::exists('users', 'public_id')->where('status', 'active')->whereNotNull('email_verified_at')],
             'external_reference' => ['required', 'string', 'max:160'], 'original_url' => ['required', 'url:https', 'max:2000'],
             'title' => ['required', 'string', 'max:180'], 'description' => ['nullable', 'string', 'max:10000'],
-            'transaction_type' => ['required', Rule::in(['sale', 'rent', 'auction'])], 'asking_price_minor' => $money,
+            'transaction_type' => ['required', Rule::in(['sale', 'rent', 'auction'])], 'rental_period' => ['nullable', Rule::in(['day', 'week', 'month', 'year']), 'prohibited_unless:transaction_type,rent'], 'asking_price_minor' => $money,
             'expires_at' => ['nullable', 'date', 'after:now'],
             'foreclosed' => ['required', 'boolean'], 'bank_acquired' => ['required', 'boolean'], 'government_acquired' => ['required', 'boolean'], 'resale' => ['required', 'boolean'], 'distressed' => ['required', 'boolean'],
             'distress_evidence_url' => ['nullable', 'url:https', 'max:2000', 'required_if:distressed,true'],
@@ -72,10 +72,12 @@ final class ListingWriter
                 abort_if($existing->property_id !== $property->id, 422, 'A listing cannot be moved between physical properties.');
             }
             $public = $id ?? strtolower((string) Str::ulid());
-            $row = array_intersect_key($data, array_flip(['external_reference', 'original_url', 'title', 'description', 'transaction_type', 'asking_price_minor', 'foreclosed', 'bank_acquired', 'government_acquired', 'resale', 'distressed', 'distress_evidence_url', 'expires_at']));
-            $row += ['asking_price_minor' => null, 'description' => null, 'distress_evidence_url' => null, 'expires_at' => null];
+            $row = array_intersect_key($data, array_flip(['external_reference', 'original_url', 'title', 'description', 'transaction_type', 'rental_period', 'asking_price_minor', 'foreclosed', 'bank_acquired', 'government_acquired', 'resale', 'distressed', 'distress_evidence_url', 'expires_at']));
+            $row += ['rental_period' => null, 'asking_price_minor' => null, 'description' => null, 'distress_evidence_url' => null, 'expires_at' => null];
             $row['source_id'] = $source->id;
-            $row['organization_id'] = empty($data['organization_id']) ? null : DB::table('organizations')->where('public_id', $data['organization_id'])->value('id');
+            if (array_key_exists('contact_user_id', $data)) {
+                $row['contact_user_id'] = empty($data['contact_user_id']) ? null : DB::table('users')->where('public_id', $data['contact_user_id'])->value('id');
+            }
             $row['updated_at'] = now();
             $before = $existing?->status;
             if ($existing) {
@@ -123,6 +125,10 @@ final class ListingWriter
                 DB::table('auction_schedules')->upsert($rows, ['public_id'], ['starts_at', 'deadline_at', 'venue', 'status', 'updated_at']);
             }
             $this->audit->record($actor, $existing ? 'catalog.listing_updated' : 'catalog.listing_created', 'listing', $public, $existing ? ['status' => $existing->status, 'asking_price_minor' => $existing->asking_price_minor, 'title' => $existing->title] : [], ['status' => $row['status'], 'asking_price_minor' => $row['asking_price_minor'], 'title' => $row['title']], $data['reason']);
+            if (array_key_exists('contact_user_id', $row) && ($existing?->contact_user_id !== $row['contact_user_id'])) {
+                $previousContact = $existing?->contact_user_id ? DB::table('users')->where('id', $existing->contact_user_id)->value('public_id') : null;
+                $this->audit->record($actor, 'catalog.listing_contact_changed', 'listing', $public, ['contact_user_id' => $previousContact], ['contact_user_id' => $data['contact_user_id'] ?? null], $data['reason']);
+            }
 
             return $public;
         });

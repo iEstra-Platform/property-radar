@@ -1,5 +1,7 @@
 # iestra integration and refinement roadmap
 
+Owner correction: this is a centrally managed platform of individual accounts. Organization workspaces, membership, invitations, switching and organization billing are superseded; business profiles are not tenants. Complete the migration and account-isolation review in ADR 0015 within the current work before advancing beyond Phase 12/12A. Historical data and immutable finance and audit records must be preserved.
+
 This roadmap records the product owner's post-development milestone. Each phase requires its own implementation instructions and acceptance review. It does not establish that any future phase is implemented or that the platform is ready for production. Preserve the Laravel modular monolith, Next.js applications, PostgreSQL/PostGIS, Redis, Horizon, Python workers, shared design tokens and existing domain boundaries.
 
 | Phase | Scope and acceptance direction |

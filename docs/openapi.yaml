@@ -3,7 +3,7 @@
   "info": {
     "title": "PropertyRadar PH API",
     "version": "2.0.0",
-    "description": "Shared identity, PropertyRadar and CondoRadar APIs, authorized ingestion, billing, and Phase 08 reporting foundations. See API.md for session, metric, export, and bounded pagination semantics. Phase 09 adds consent-bound property inquiries, organization business portals, opt-in marketing preferences, reviewed service-provider profiles, and bounded public SEO feeds."
+    "description": "iestra APIs for individual accounts, authorized discovery, account-owned business profiles, consent-bound inquiries, billing and administration. Legacy organization records are retained; see API.md and ADR 0015."
   },
   "servers": [
     {
@@ -28,10 +28,17 @@
                       "maxItems": 20,
                       "items": {
                         "type": "object",
-                        "required": ["id", "name"],
+                        "required": [
+                          "id",
+                          "name"
+                        ],
                         "properties": {
-                          "id": {"type": "string"},
-                          "name": {"type": "string"}
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
                         }
                       }
                     }
@@ -2219,15 +2226,6 @@
           },
           {
             "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
             "name": "user_id",
             "schema": {
               "type": "string",
@@ -2717,15 +2715,6 @@
           },
           {
             "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
             "name": "user_id",
             "schema": {
               "type": "string",
@@ -2867,15 +2856,6 @@
           },
           {
             "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
             "name": "user_id",
             "schema": {
               "type": "string",
@@ -2911,1140 +2891,6 @@
             "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
           }
         ]
-      }
-    },
-    "/organizations": {
-      "get": {
-        "operationId": "get_organizations",
-        "summary": "List own organizations",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1000
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "per_page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "direction",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "verified",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "yes",
-                "no"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "user_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          }
-        ]
-      },
-      "post": {
-        "operationId": "post_organizations",
-        "summary": "Create organization",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrganizationCreate"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organizations/{id}": {
-      "get": {
-        "operationId": "get_organizations_id",
-        "summary": "Membership-scoped organization and permissions",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          }
-        ]
-      },
-      "patch": {
-        "operationId": "patch_organizations_id",
-        "summary": "Rename organization",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrganizationUpdate"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organizations/{id}/switch": {
-      "post": {
-        "operationId": "post_organizations_id_switch",
-        "summary": "Switch active organization after membership check",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ]
-      }
-    },
-    "/organizations/{id}/members": {
-      "get": {
-        "operationId": "get_organizations_id_members",
-        "summary": "List organization members",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1000
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "per_page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "direction",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "verified",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "yes",
-                "no"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "user_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          }
-        ]
-      }
-    },
-    "/organizations/{id}/invitations": {
-      "get": {
-        "operationId": "get_organizations_id_invitations",
-        "summary": "List organization invitations",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1000
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "per_page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "direction",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "verified",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "yes",
-                "no"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "user_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          }
-        ]
-      },
-      "post": {
-        "operationId": "post_organizations_id_invitations",
-        "summary": "Invite email-bound member",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Invitation"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organizations/{id}/invitations/{invitation}": {
-      "delete": {
-        "operationId": "delete_organizations_id_invitations_invitation",
-        "summary": "Revoke invitation",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "path",
-            "name": "invitation",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ]
-      }
-    },
-    "/organizations/invitations/accept": {
-      "post": {
-        "operationId": "post_organizations_invitations_accept",
-        "summary": "Accept single-use invitation",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InvitationAcceptance"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organizations/{id}/members/{member}": {
-      "patch": {
-        "operationId": "patch_organizations_id_members_member",
-        "summary": "Change organization member role",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "path",
-            "name": "member",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MemberUpdate"
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "delete_organizations_id_members_member",
-        "summary": "Remove member without orphaning owner",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "path",
-            "name": "member",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Reason"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organizations/{id}/transfer-ownership": {
-      "post": {
-        "operationId": "post_organizations_id_transfer_ownership",
-        "summary": "Transfer ownership to active verified member",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OwnershipTransfer"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/organizations/{id}/verification": {
-      "post": {
-        "operationId": "post_organizations_id_verification",
-        "summary": "Request organization verification",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "201": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerificationSubmission"
-              }
-            }
-          }
-        }
       }
     },
     "/admin/users": {
@@ -4146,15 +2992,6 @@
                 "yes",
                 "no"
               ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
             },
             "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
           },
@@ -4302,15 +3139,6 @@
           },
           {
             "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
             "name": "user_id",
             "schema": {
               "type": "string",
@@ -4347,157 +3175,6 @@
           }
         ],
         "description": "Requires privileged role, verified email, confirmed session MFA, and users.read."
-      }
-    },
-    "/admin/organizations": {
-      "get": {
-        "operationId": "get_admin_organizations",
-        "summary": "Bounded organizations administration",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1000
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "per_page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "direction",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "verified",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "yes",
-                "no"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "user_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          }
-        ],
-        "description": "Requires privileged role, verified email, confirmed session MFA, and organizations.read."
       }
     },
     "/admin/roles": {
@@ -4599,15 +3276,6 @@
                 "yes",
                 "no"
               ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
             },
             "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
           },
@@ -4755,15 +3423,6 @@
           },
           {
             "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
             "name": "user_id",
             "schema": {
               "type": "string",
@@ -4800,157 +3459,6 @@
           }
         ],
         "description": "Requires privileged role, verified email, confirmed session MFA, and activity.read."
-      }
-    },
-    "/admin/verification-requests": {
-      "get": {
-        "operationId": "get_admin_verification_requests",
-        "summary": "Bounded verification-requests administration",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "query",
-            "name": "page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1000
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "per_page",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "sort",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "direction",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "asc",
-                "desc"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "verified",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "yes",
-                "no"
-              ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "user_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "schema": {
-              "type": "string",
-              "maxLength": 2048
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          }
-        ],
-        "description": "Requires privileged role, verified email, confirmed session MFA, and verification.read."
       }
     },
     "/admin/audit-logs": {
@@ -5052,15 +3560,6 @@
                 "yes",
                 "no"
               ]
-            },
-            "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
-          },
-          {
-            "in": "query",
-            "name": "organization_id",
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
             },
             "description": "Resource-specific whitelist applies; chronological resources use cursor and date bounds instead of offset."
           },
@@ -5519,136 +4018,6 @@
         "description": "Requires privileged role, verified email, confirmed session MFA, and users.roles. Recent password and MFA confirmation required."
       }
     },
-    "/admin/organizations/{id}": {
-      "patch": {
-        "operationId": "patch_admin_organizations_id",
-        "summary": "Suspend or reactivate organization",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrganizationStatus"
-              }
-            }
-          }
-        },
-        "description": "Requires privileged role, verified email, confirmed session MFA, and organizations.manage. Recent password and MFA confirmation required."
-      }
-    },
-    "/admin/verification-requests/{id}/review": {
-      "post": {
-        "operationId": "post_admin_verification_requests_id_review",
-        "summary": "Review independent organization verification",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "419": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          },
-          "429": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-XSRF-TOKEN",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Decoded XSRF-TOKEN from /sanctum/csrf-cookie."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerificationReview"
-              }
-            }
-          }
-        },
-        "description": "Requires privileged role, verified email, confirmed session MFA, and verification.review. Recent password and MFA confirmation required."
-      }
-    },
     "/sanctum/csrf-cookie": {
       "get": {
         "operationId": "csrfCookie",
@@ -5676,7 +4045,12 @@
             "name": "market",
             "in": "query",
             "description": "Restrict results to the configured Cebu province and independent cities, with an active source and recorded reuse authorization.",
-            "schema": { "type": "string", "enum": ["cebu"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cebu"
+              ]
+            }
           },
           {
             "name": "transaction",
@@ -5970,7 +4344,12 @@
             "name": "market",
             "in": "query",
             "description": "Restrict results to the configured Cebu province and independent cities, with an active source and recorded reuse authorization.",
-            "schema": { "type": "string", "enum": ["cebu"] }
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cebu"
+              ]
+            }
           },
           {
             "name": "q",
@@ -6290,7 +4669,7 @@
     "/properties/listings/{id}/inquiries": {
       "post": {
         "operationId": "create_property_inquiry",
-        "summary": "Send an inquiry to a published listing organization",
+        "summary": "Send an inquiry to a published listing contact",
         "security": [
           {
             "sessionCookie": []
@@ -6351,7 +4730,8 @@
           "429": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Requires a currently publicly eligible listing and an active verified individual contact; records consent for that recipient."
       }
     },
     "/account/marketing-consents": {
@@ -6474,264 +4854,6 @@
         }
       }
     },
-    "/organizations/{id}/portal/profile": {
-      "get": {
-        "operationId": "get_business_profile",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      },
-      "put": {
-        "operationId": "save_business_profile_for_review",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          }
-        ],
-        "description": "Requires organization ownership, recent authentication, and an audit reason. A profile edit returns to pending review.",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/organizations/{id}/portal/listings": {
-      "get": {
-        "operationId": "list_broker_organization_listings",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "enum": [
-                25,
-                50,
-                100
-              ]
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/organizations/{id}/portal/inquiries": {
-      "get": {
-        "operationId": "list_organization_inquiries",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "enum": [
-                25,
-                50,
-                100
-              ]
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
-    "/organizations/{id}/portal/inquiries/{inquiry}": {
-      "get": {
-        "operationId": "get_consented_organization_inquiry",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          },
-          {
-            "name": "inquiry",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      },
-      "patch": {
-        "operationId": "update_organization_inquiry_status",
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          },
-          {
-            "name": "inquiry",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "ulid"
-            }
-          }
-        ],
-        "description": "Requires organization permission, recent authentication, and an audit reason.",
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Success"
-          },
-          "401": {
-            "$ref": "#/components/responses/Error"
-          },
-          "403": {
-            "$ref": "#/components/responses/Error"
-          },
-          "404": {
-            "$ref": "#/components/responses/Error"
-          },
-          "422": {
-            "$ref": "#/components/responses/Error"
-          }
-        }
-      }
-    },
     "/admin/marketplace/business-profiles": {
       "get": {
         "operationId": "admin_list_business_profiles",
@@ -6792,9 +4914,8 @@
                 "display_name",
                 "slug",
                 "status",
-                "organization",
-                "type",
-                "verification_status",
+                "owner_name",
+                "business_type",
                 "updated_at"
               ]
             }
@@ -6874,6 +4995,290 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/account/business/profile": {
+      "get": {
+        "operationId": "get_business_profile",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "save_business_profile_for_review",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "description": "Scoped to the authenticated account; changes require recent authentication and an audit reason.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "business_type",
+                  "display_name",
+                  "slug",
+                  "reason"
+                ],
+                "properties": {
+                  "business_type": {
+                    "type": "string",
+                    "enum": [
+                      "brokerage",
+                      "developer",
+                      "service-provider"
+                    ]
+                  },
+                  "display_name": {
+                    "type": "string",
+                    "maxLength": 180
+                  },
+                  "slug": {
+                    "type": "string",
+                    "maxLength": 220
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "website_url": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "service_areas": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account/business/listings": {
+      "get": {
+        "operationId": "list_broker_account_listings",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "description": "Paginated records scoped to the authenticated individual account."
+      }
+    },
+    "/account/business/inquiries": {
+      "get": {
+        "operationId": "list_account_inquiries",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                25,
+                50,
+                100
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "description": "Paginated records scoped to the authenticated individual account."
+      }
+    },
+    "/account/business/inquiries/{inquiry}": {
+      "get": {
+        "operationId": "get_consented_account_inquiry",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "inquiry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "description": "Returns consented buyer details only to the recorded recipient account."
+      },
+      "patch": {
+        "operationId": "update_account_inquiry_status",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "inquiry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "ulid"
+            }
+          }
+        ],
+        "description": "Scoped to the authenticated account; changes require recent authentication and an audit reason.",
         "responses": {
           "200": {
             "$ref": "#/components/responses/Success"
@@ -7179,94 +5584,6 @@
           "alert_interval_minutes"
         ]
       },
-      "OrganizationCreate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "brokerage",
-              "developer",
-              "service-provider"
-            ]
-          }
-        },
-        "required": [
-          "name",
-          "type"
-        ]
-      },
-      "OrganizationUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 160
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "name",
-          "reason"
-        ]
-      },
-      "Invitation": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "maxLength": 254
-          },
-          "role": {
-            "type": "string",
-            "description": "Configured organization role, default manager/member."
-          }
-        },
-        "required": [
-          "email",
-          "role"
-        ]
-      },
-      "InvitationAcceptance": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "minLength": 64,
-            "maxLength": 64,
-            "writeOnly": true
-          }
-        },
-        "required": [
-          "token"
-        ]
-      },
-      "MemberUpdate": {
-        "type": "object",
-        "properties": {
-          "role": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "role",
-          "reason"
-        ]
-      },
       "Reason": {
         "type": "object",
         "properties": {
@@ -7277,31 +5594,6 @@
           }
         },
         "required": [
-          "reason"
-        ]
-      },
-      "OwnershipTransfer": {
-        "type": "object",
-        "properties": {
-          "user_id": {
-            "type": "string",
-            "pattern": "^[0-9a-hjkmnp-tv-z]{26}$"
-          },
-          "password": {
-            "type": "string",
-            "format": "password",
-            "maxLength": 128,
-            "writeOnly": true
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "user_id",
-          "password",
           "reason"
         ]
       },
@@ -7364,27 +5656,6 @@
         "required": [
           "name",
           "permissions",
-          "reason"
-        ]
-      },
-      "OrganizationStatus": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "active",
-              "suspended"
-            ]
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "status",
           "reason"
         ]
       },

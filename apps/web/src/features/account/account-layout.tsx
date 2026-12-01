@@ -53,7 +53,6 @@ export function AccountLayout({ children }: { children: ReactNode }) {
             ["/account/saved-searches", "Saved searches"],
             ["/account/notifications", "Notification preferences"],
             ["/account/marketing-preferences", "Email preferences"],
-            ["/account/organizations", "Organizations"],
             ["/account/business", "Business portal"],
             ["/account/billing", "Current plan"],
             ["/account/billing/invoices", "Billing history"],
@@ -82,7 +81,7 @@ export function AccountLayout({ children }: { children: ReactNode }) {
         {!session.email_verified && (
           <section className="account-notice">
             <h2>Verify your email address</h2>
-            <p>Verification is required to use organizations.</p>
+            <p>Verification is required for account and business features.</p>
             <Button
               onClick={async () => {
                 try {

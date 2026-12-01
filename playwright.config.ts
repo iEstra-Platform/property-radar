@@ -8,12 +8,12 @@ export default defineConfig({
     {
       command: "pnpm --filter @propertyradar/web exec next start --port 3100",
       url: "http://127.0.0.1:3100/health",
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     },
     {
       command: "pnpm --filter @propertyradar/admin exec next start --port 3101",
       url: "http://127.0.0.1:3101/health",
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
     },
   ],
 });

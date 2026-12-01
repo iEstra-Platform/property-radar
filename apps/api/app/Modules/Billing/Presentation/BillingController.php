@@ -110,7 +110,7 @@ final class BillingController
     private function account(Request $request, ?string $publicId = null): object
     {
         if ($publicId) {
-            return DB::table('billing_accounts as a')->join('organization_members as m', 'm.organization_id', '=', 'a.organization_id')->where('a.public_id', $publicId)->where('m.user_id', $request->user()->id)->where('m.role', 'owner')->select('a.*')->first() ?? abort(404);
+            return DB::table('billing_accounts')->where('public_id', $publicId)->where('owner_user_id', $request->user()->id)->where('kind', 'personal')->first() ?? abort(404);
         }
         $accountId = DB::table('billing_accounts')->where('owner_user_id', $request->user()->id)->value('id');
         if (! $accountId) {

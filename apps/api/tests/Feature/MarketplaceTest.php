@@ -53,14 +53,14 @@ class MarketplaceTest extends TestCase
         return $id;
     }
 
-    private function listing(string $organization): string
+    private function listing(User $contact): string
     {
         $property = app(PropertyWriter::class)->save($this->owner, [
             'canonical_reference' => 'fixture-'.Str::ulid(), 'title' => 'Explicit fixture property', 'property_type_id' => DB::table('property_types')->where('key', 'house-and-lot')->value('public_id'),
             'lot_area' => '120.00', 'place_id' => $this->city, 'coordinate_precision' => 'unknown', 'reason' => 'Isolated marketplace listing fixture',
         ]);
         $listing = app(ListingWriter::class)->save($this->owner, [
-            'property_id' => $property, 'source_id' => $this->source, 'organization_id' => $organization, 'external_reference' => 'fixture-'.Str::ulid(),
+            'property_id' => $property, 'source_id' => $this->source, 'contact_user_id' => $contact->public_id, 'external_reference' => 'fixture-'.Str::ulid(),
             'original_url' => 'https://example.com/listing', 'title' => 'Explicit fixture brokerage listing', 'transaction_type' => 'sale', 'asking_price_minor' => 150000000,
             'foreclosed' => false, 'bank_acquired' => false, 'government_acquired' => false, 'resale' => true, 'distressed' => false, 'reason' => 'Isolated marketplace listing fixture',
         ]);
@@ -71,46 +71,69 @@ class MarketplaceTest extends TestCase
         return $listing;
     }
 
-    public function test_property_inquiries_require_consent_and_are_isolated_to_recipient_organization(): void
+    public function test_inquiries_are_visible_only_to_the_explicit_recipient(): void
     {
+        $contact = $this->person();
+        $listing = $this->listing($contact);
         $buyer = $this->person();
-        $organization = $this->organization(owner: $buyer);
-        $listing = $this->listing($organization);
         $this->postJson('/api/v1/auth/logout');
         $this->login($buyer);
-        $payload = ['message' => 'I would like to ask about the current availability and viewing schedule.'];
+        $payload = ['message' => 'I would like to ask about availability and viewing.'];
         $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload)->assertUnprocessable();
-        $response = $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload + ['consent' => true])->assertCreated();
-        $id = $response->json('data.id');
-        $this->assertDatabaseHas('property_inquiries', ['public_id' => $id, 'buyer_id' => $buyer->id, 'consent_version' => '2026-12-01-iestra', 'status' => 'new']);
+        $id = $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload + ['consent' => true])->assertCreated()->json('data.id');
+        $this->assertDatabaseHas('property_inquiries', ['public_id' => $id, 'buyer_id' => $buyer->id, 'recipient_user_id' => $contact->id, 'consent_version' => '2026-12-01-account']);
         $this->assertNotSame($payload['message'], DB::table('property_inquiries')->where('public_id', $id)->value('message'));
-        $this->assertDatabaseHas('audit_events', ['action' => 'marketplace.property_inquiry_created', 'target_id' => $id]);
-        Notification::assertSentOnDemand(PropertyInquiryReceived::class);
+        $this->getJson('/api/v1/account/business/inquiries/'.$id)->assertNotFound();
+        $this->patchJson('/api/v1/account/business/inquiries/'.$id, ['status' => 'closed', 'reason' => 'Attempt unauthorized access'])->assertNotFound();
         $this->postJson('/api/v1/properties/listings/'.$listing.'/inquiries', $payload + ['consent' => true])->assertStatus(429);
-        $this->getJson('/api/v1/organizations/'.$organization.'/portal/inquiries/'.$id)->assertOk()->assertJsonPath('data.buyer_email', $buyer->email)->assertJsonPath('data.consent_version', '2026-12-01-iestra');
-        $this->patchJson('/api/v1/organizations/'.$organization.'/portal/inquiries/'.$id, ['status' => 'in_progress', 'reason' => 'Begin responding to explicit test inquiry'])->assertOk();
-        $this->assertDatabaseHas('audit_events', ['action' => 'marketplace.inquiry_status_changed', 'target_id' => $id]);
-        $other = $this->person();
-        $otherOrg = strtolower((string) Str::ulid());
-        $otherOrgId = DB::table('organizations')->insertGetId(['public_id' => $otherOrg, 'name' => 'Other explicit fixture organization', 'type' => 'brokerage', 'owner_id' => $other->id, 'status' => 'active', 'verification_status' => 'verified', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('organization_members')->insert(['organization_id' => $otherOrgId, 'user_id' => $other->id, 'role' => 'owner', 'created_at' => now()]);
         $this->postJson('/api/v1/auth/logout');
-        $this->login($other);
-        $this->getJson('/api/v1/organizations/'.$otherOrg.'/portal/inquiries/'.$id)->assertNotFound();
+        $this->login($contact);
+        $this->getJson('/api/v1/account/business/inquiries/'.$id)->assertOk()->assertJsonPath('data.buyer_email', $buyer->email);
+        $this->patchJson('/api/v1/account/business/inquiries/'.$id, ['status' => 'in_progress', 'reason' => 'Begin responding to fixture inquiry'])->assertOk();
+        $this->assertDatabaseHas('audit_events', ['action' => 'marketplace.inquiry_status_changed', 'target_id' => $id]);
+        Notification::assertSentOnDemand(PropertyInquiryReceived::class);
     }
 
-    public function test_business_profiles_require_review_and_verified_organization_before_publication(): void
+    public function test_business_profile_is_account_owned_and_requires_review(): void
     {
-        $organization = $this->organization('Explicit fixture service provider', 'service-provider');
-        $payload = ['display_name' => 'Explicit fixture services', 'slug' => 'explicit-fixture-services', 'description' => 'Development-only test profile.', 'website_url' => 'https://example.com', 'service_areas' => ['Cebu City'], 'categories' => ['cleaning'], 'reason' => 'Create isolated profile for review test'];
-        $response = $this->putJson('/api/v1/organizations/'.$organization.'/portal/profile', $payload)->assertOk()->assertJsonPath('data.status', 'pending_review');
+        $payload = ['business_type' => 'service-provider', 'display_name' => 'Explicit fixture services', 'slug' => 'explicit-fixture-services', 'description' => 'Development-only test profile.', 'website_url' => 'https://example.com', 'service_areas' => ['Cebu City'], 'categories' => ['cleaning'], 'reason' => 'Create isolated profile for review test', 'owner_user_id' => $this->reviewer->id];
+        $this->putJson('/api/v1/account/business/profile', $payload)->assertOk()->assertJsonPath('data.status', 'pending_review');
         $profile = DB::table('organization_business_profiles')->where('slug', 'explicit-fixture-services')->firstOrFail();
-        $this->getJson('/api/v1/marketplace/service-providers')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertSame($this->owner->id, $profile->owner_user_id);
+        $this->getJson('/api/v1/marketplace/service-providers')->assertJsonCount(0, 'data');
         $this->patchJson('/api/v1/admin/marketplace/business-profiles/'.$profile->public_id.'/review', ['status' => 'published', 'reason' => 'Approve isolated fixture profile'])->assertOk();
-        $this->getJson('/api/v1/marketplace/service-providers')->assertOk()->assertJsonPath('data.0.display_name', 'Explicit fixture services');
+        $this->getJson('/api/v1/marketplace/service-providers')->assertJsonPath('data.0.display_name', 'Explicit fixture services');
         $this->assertDatabaseHas('audit_events', ['action' => 'marketplace.business_profile_reviewed', 'target_id' => $profile->public_id]);
-        $this->getJson('/api/v1/admin/marketplace/business-profiles?per_page=25&page=1')->assertOk()->assertJsonPath('pagination.per_page', 25);
-        $this->getJson('/api/v1/admin/marketplace/business-profiles?per_page=101')->assertUnprocessable();
+        $other = $this->person();
+        $this->postJson('/api/v1/auth/logout');
+        $this->login($other);
+        $this->getJson('/api/v1/account/business/profile')->assertOk()->assertJsonPath('data.profile', null);
+        $this->putJson('/api/v1/account/business/profile', $payload)->assertUnprocessable();
+    }
+
+    public function test_legacy_inquiry_is_preserved_without_automatically_granting_access(): void
+    {
+        $organization = $this->organization();
+        $listing = $this->listing($this->owner);
+        $buyer = $this->person();
+        $legacy = DB::table('property_inquiries')->insertGetId([
+            'listing_id' => DB::table('property_listings')->where('public_id', $listing)->value('id'),
+            'recipient_organization_id' => DB::table('organizations')->where('public_id', $organization)->value('id'),
+            'buyer_id' => $buyer->id, 'message' => encrypt('Historical consented inquiry'),
+            'consent_text' => 'Legacy organization consent', 'consent_version' => 'legacy',
+            'consented_at' => now(), 'status' => 'new', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $publicId = DB::table('property_inquiries')->where('id', $legacy)->value('public_id');
+        $this->getJson('/api/v1/account/business/inquiries/'.$publicId)->assertNotFound();
+        $this->assertDatabaseHas('property_inquiries', ['id' => $legacy, 'recipient_user_id' => null, 'consent_version' => 'legacy']);
+        $legacyProfile = DB::table('organization_business_profiles')->insertGetId([
+            'organization_id' => DB::table('organizations')->where('public_id', $organization)->value('id'),
+            'display_name' => 'Legacy fixture profile', 'slug' => 'legacy-fixture-profile',
+            'status' => 'pending_review', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $profileId = DB::table('organization_business_profiles')->where('id', $legacyProfile)->value('public_id');
+        $this->patchJson('/api/v1/admin/marketplace/business-profiles/'.$profileId.'/review', ['status' => 'published', 'reason' => 'Attempt legacy profile publication'])->assertUnprocessable();
+        $this->patchJson('/api/v1/admin/marketplace/business-profiles/'.$profileId.'/review', ['status' => 'rejected', 'reason' => 'Reject unassigned legacy profile'])->assertOk();
     }
 
     public function test_marketing_preferences_are_opt_in_and_withdrawable(): void

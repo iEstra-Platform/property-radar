@@ -23,7 +23,7 @@ final class AuthController
 
     public function options(): JsonResponse
     {
-        return ApiResponse::success(['password_minimum' => config('identity.password_minimum'), 'organization_types' => config('identity.organization_types'), 'notification_categories' => config('identity.notification_categories')]);
+        return ApiResponse::success(['password_minimum' => config('identity.password_minimum'), 'notification_categories' => config('identity.notification_categories')]);
     }
 
     public function register(Request $request): JsonResponse

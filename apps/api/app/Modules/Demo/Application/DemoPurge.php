@@ -26,10 +26,15 @@ final class DemoPurge
             if (! $batch) {
                 throw new RuntimeException('No active demo batch exists.');
             }
-            $records = DB::table('demo_seed_records')->where('batch_id', $batch->id)->whereNull('removed_at')->limit(101)->get();
-            if ($records->count() > 100 || $records->contains(fn ($row) => $row->resource !== 'users' || ! $row->created_by_batch)) {
+            $unsupported = DB::table('demo_seed_records')->where('batch_id', $batch->id)->whereNull('removed_at')->whereNotIn('resource', ['users', 'geography_regions', 'geography_provinces', 'geography_cities'])->count();
+            // Unsupported catalog/financial records remain intact. Individual
+            // users are still eligible only after checking every foreign key.
+            $records = DB::table('demo_seed_records')->where('batch_id', $batch->id)->whereNull('removed_at')->whereIn('resource', ['users', 'geography_regions', 'geography_provinces', 'geography_cities'])->limit(151)->get();
+            if ($records->count() > 150 || $records->contains(fn ($row) => ! in_array($row->resource, ['users', 'geography_regions', 'geography_provinces', 'geography_cities'], true) || ($row->resource === 'users' && ! $row->created_by_batch))) {
                 throw new RuntimeException('This batch contains unsupported records and requires manual review.');
             }
+            // Geography is shared reference data and is deliberately retained.
+            $records = $records->where('resource', 'users');
             $users = DB::table('users')->whereIn('public_id', $records->pluck('record_id'))->lockForUpdate()->get(['id', 'public_id', 'email']);
             if ($users->count() !== $records->count()) {
                 throw new RuntimeException('A registered record is missing; review the batch before cleanup.');
@@ -79,7 +84,7 @@ final class DemoPurge
                 DB::table('demo_seed_records')->where('batch_id', $batch->id)->whereIn('record_id', $eligible->pluck('public_id'))->update(['removed_at' => now()]);
                 $this->audit->record(null, 'demo.identity_purged', 'demo_batch', $batch->id, [], [], 'Explicit selective local demo cleanup');
             }
-            $blockedCount = $users->count() - $eligible->count();
+            $blockedCount = $users->count() - $eligible->count() + $unsupported;
             if (! $dryRun) {
                 DB::table('demo_seed_batches')->where('id', $batch->id)->update(['status' => $blockedCount ? 'partial' : 'purged']);
             }

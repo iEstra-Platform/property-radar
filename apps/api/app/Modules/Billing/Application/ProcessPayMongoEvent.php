@@ -50,14 +50,21 @@ final class ProcessPayMongoEvent
             if ($currency !== $invoice->currency || $event->environment !== config('billing.environment')) {
                 throw new RuntimeException('currency_or_environment_mismatch');
             }
-            if ($invoice->status === 'paid') {
-                DB::table('billing_webhook_events')->where('id', $eventId)->update(['status' => 'processed', 'processed_at' => now(), 'failure_code' => null]);
-
-                return;
-            }
             $providerPaymentId = $payment['id'] ?? null;
             if (! is_string($providerPaymentId) || $providerPaymentId === '') {
                 throw new RuntimeException('provider_payment_reference_missing');
+            }
+            if ($invoice->status === 'paid') {
+                // A second delivery is idempotent only for the payment already
+                // recorded against this invoice. A different payment needs
+                // reconciliation rather than being silently discarded.
+                $recorded = DB::table('billing_transactions')->where('provider', 'paymongo')->where('provider_transaction_ref', $providerPaymentId)->where('invoice_id', $invoice->id)->where('transaction_type', 'charge')->where('gross_minor', $amount)->where('currency', $currency)->exists();
+                if (! $recorded) {
+                    throw new RuntimeException('paid_invoice_payment_conflict');
+                }
+                DB::table('billing_webhook_events')->where('id', $eventId)->update(['status' => 'processed', 'processed_at' => now(), 'failure_code' => null]);
+
+                return;
             }
             DB::table('billing_transactions')->insertOrIgnore(['account_id' => $invoice->billing_account_id, 'invoice_id' => $invoice->id, 'plan_version_id' => $invoice->plan_version_id, 'provider' => 'paymongo', 'provider_transaction_ref' => $providerPaymentId, 'transaction_type' => 'charge', 'method_metadata' => json_encode(['type' => $paymentAttrs['source']['type'] ?? 'unknown', 'brand' => $paymentAttrs['source']['brand'] ?? null], JSON_THROW_ON_ERROR), 'currency' => $currency, 'gross_minor' => $amount, 'gateway_fee_minor' => isset($paymentAttrs['fee']) ? (int) $paymentAttrs['fee'] : null, 'tax_minor' => isset($paymentAttrs['tax_amount']) ? (int) $paymentAttrs['tax_amount'] : null, 'settlement_minor' => isset($paymentAttrs['net_amount']) ? (int) $paymentAttrs['net_amount'] : null, 'status' => 'confirmed', 'paid_at' => isset($paymentAttrs['paid_at']) && is_numeric($paymentAttrs['paid_at']) ? now()->setTimestamp((int) $paymentAttrs['paid_at']) : now(), 'created_at' => now()]);
             $transaction = DB::table('billing_transactions')->where('provider', 'paymongo')->where('provider_transaction_ref', $providerPaymentId)->lockForUpdate()->first();

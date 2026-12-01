@@ -322,7 +322,7 @@ export function Discovery({
                       priceLabel:
                         moneyLabel(listing.asking_price_minor) +
                         (listing.transaction_type === "rent"
-                          ? " / listed rental period"
+                          ? (listing.rental_period ? ` / ${listing.rental_period}` : " / period unknown")
                           : ""),
                       facts: [
                         listing.property_type,

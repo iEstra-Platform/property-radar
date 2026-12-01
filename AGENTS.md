@@ -2,6 +2,10 @@ You are the principal software architect, senior full-stack engineer, database p
 
 PRODUCT IDENTITY AND REFINEMENT ROADMAP
 
+PRODUCT OWNERSHIP CORRECTION (owner instruction, December 2026)
+
+iestra is one centrally managed platform. Users have individual accounts, server-managed roles, and account-owned subscriptions and entitlements. Organization workspaces, creation, switching, membership, invitations, and organization billing are not product features. Developers, banks, brokerages, and service providers may be catalog entities or business profiles, not tenants. Preserve legacy organization-linked records, immutable financial history, and audit records; use reviewed additive migrations and do not infer ownership where it is ambiguous. See ADR 0015. This instruction supersedes earlier organization requirements.
+
 The official application name is iestra. The primary tagline is “Real estate, in perspective.” Public product names are iestra Properties, iestra Condos, iestra Deals, iestra Insights, iestra Tools, iestra Partners, iestra Console, and iestra Pro. Retain internal PropertyRadar and CondoRadar names where renaming is unnecessary. Use the project owner's approved logo without alteration or a generated replacement. Customer-facing rebranding and interface redesign belong to Phase 11 and require its dedicated instructions.
 
 Execute Phases 11–18 individually under their dedicated implementation instructions: branding and UI/UX; local demo datasets and QA; OpenAI integration; controlled data acquisition; Xendit and billing; AWS EC2 and CI/CD; cross-phase acceptance and security review; commercial launch preparation. Local testing is the immediate priority. Preserve documented incomplete acceptance criteria from earlier phases. Do not provision cloud resources, deploy live, enable live payments, or enable unapproved data collection as part of preparation.

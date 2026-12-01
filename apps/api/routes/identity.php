@@ -3,7 +3,6 @@
 use App\Modules\Identity\Presentation\AccountController;
 use App\Modules\Identity\Presentation\AuthController;
 use App\Modules\Identity\Presentation\MfaController;
-use App\Modules\Identity\Presentation\OrganizationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -43,20 +42,4 @@ Route::middleware(['auth:sanctum', 'identity.session'])->prefix('account')->grou
     Route::get('entitlements', [AccountController::class, 'entitlements']);
     Route::get('saved-properties', [AccountController::class, 'saved']);
     Route::get('activity', [AccountController::class, 'activity']);
-});
-Route::middleware(['auth:sanctum', 'identity.session', 'verified', 'entitled-api'])->prefix('organizations')->group(function () {
-    Route::get('/', [OrganizationController::class, 'index']);
-    Route::post('/', [OrganizationController::class, 'create']);
-    Route::post('invitations/accept', [OrganizationController::class, 'accept'])->middleware('throttle:security');
-    Route::get('{id}', [OrganizationController::class, 'show']);
-    Route::patch('{id}', [OrganizationController::class, 'update']);
-    Route::post('{id}/switch', [OrganizationController::class, 'switch']);
-    Route::get('{id}/members', [OrganizationController::class, 'members']);
-    Route::get('{id}/invitations', [OrganizationController::class, 'invitations']);
-    Route::post('{id}/invitations', [OrganizationController::class, 'invite'])->middleware('throttle:security');
-    Route::delete('{id}/invitations/{invitation}', [OrganizationController::class, 'revokeInvitation']);
-    Route::patch('{id}/members/{member}', [OrganizationController::class, 'member']);
-    Route::delete('{id}/members/{member}', [OrganizationController::class, 'removeMember']);
-    Route::post('{id}/transfer-ownership', [OrganizationController::class, 'transfer'])->middleware('throttle:security');
-    Route::post('{id}/verification', [OrganizationController::class, 'verification'])->middleware('throttle:security');
 });

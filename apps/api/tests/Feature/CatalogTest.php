@@ -233,6 +233,16 @@ class CatalogTest extends TestCase
         $detail->assertJsonPath('data.contact', null)->assertJsonPath('data.coordinate_precision', 'approximate');
     }
 
+    public function test_blank_source_permission_is_not_public_in_feed_or_detail(): void
+    {
+        $property = $this->property();
+        $listing = $this->listing($property);
+        $slug = DB::table('properties')->where('public_id', $property)->value('slug');
+        DB::table('property_sources')->where('public_id', $this->source)->update(['reuse_authorization' => ' ']);
+        $this->getJson('/api/v1/properties')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/properties/'.$slug.'?listing='.$listing)->assertNotFound();
+    }
+
     public function test_public_cursor_bounds_all_sort_orders_and_query_counts(): void
     {
         $property = $this->property();

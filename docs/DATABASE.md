@@ -1,5 +1,7 @@
 # Database conventions
 
+The account-ownership migration adds indexed nullable account references for business profiles, listing contacts and inquiry recipients without backfilling legacy ownership or deleting rows. It keeps historical organization references and refuses an automatic destructive rollback. It was applied to the normal local database after creating and inspecting a backup archive; the archive has not been restore-tested. See ADR 0015 for the required reviewed mapping.
+
 Phase 12 adds `demo_seed_batches` and `demo_seed_records` to track fixture ownership and removal. Current generation and selective cleanup cover identities only; they do not disable append-only triggers. The guard refuses the test and browser databases for real demo operations. See `DEMO_SEEDERS.md` for limits and the safe preview process.
 
 PostgreSQL/PostGIS is required, including in integration tests. All connection sessions use UTC. Tables use Laravel snake_case conventions. Internal keys are BIGINT; exposed resources use unique ULID public IDs where appropriate. Identity User resolves routes by public_id and hides internal ID, password and remember token. Do not serialize raw models for future public APIs; use selective API resources.

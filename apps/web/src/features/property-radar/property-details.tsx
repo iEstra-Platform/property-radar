@@ -96,7 +96,7 @@ function PropertyContent({
       <p className="property-price">
         {moneyLabel(p.asking_price_minor)}
         {p.transaction_type === "rent"
-          ? " · See source for rental period and terms"
+          ? (p.rental_period ? ` / ${p.rental_period}` : " · Rental period unknown")
           : ""}
       </p>
       <p className="property-provenance">
@@ -111,6 +111,7 @@ function PropertyContent({
             width={1200}
             height={800}
             sizes="(max-width:680px) 100vw, 50vw"
+            unoptimized
             loading={index === 0 ? "eager" : "lazy"}
           />
         ))}
@@ -338,14 +339,14 @@ function PropertyContent({
               event.preventDefault(); setBusy(true);
               try {
                 await api(`/properties/listings/${p.id}/inquiries`, { method: "POST", body: JSON.stringify({ message: inquiryText, consent: inquiryConsent }) });
-                setInquiryText(""); setInquiryConsent(false); setFeedback("Your inquiry was sent to the listing organization.");
+                setInquiryText(""); setInquiryConsent(false); setFeedback("Your inquiry was sent to the listing contact.");
               } catch (error) { setFeedback(errorMessage(error)); } finally { setBusy(false); }
             }}>
               <label htmlFor="listing-inquiry-message">Your message</label>
               <textarea id="listing-inquiry-message" className="control" required minLength={10} maxLength={3000} value={inquiryText} onChange={(event) => setInquiryText(event.target.value)} />
-              <label className="inquiry-consent"><Checkbox checked={inquiryConsent} onChange={(event) => setInquiryConsent(event.target.checked)} required /><span>I agree that iestra may share my account name, email address, and inquiry with the organization responsible for this listing so it can respond.</span></label>
+              <label className="inquiry-consent"><Checkbox checked={inquiryConsent} onChange={(event) => setInquiryConsent(event.target.checked)} required /><span>I agree that iestra may share my account name, email address, and inquiry with the individual responsible for this listing so they can respond.</span></label>
               <Button type="submit" disabled={busy || !inquiryConsent}>Send inquiry</Button>
-            </form> : <p><Link href={`/login?returnTo=${encodeURIComponent(`/properties/${p.slug}?listing=${p.id}`)}`}>Sign in with a verified email</Link> to contact this listing organization.</p>}
+            </form> : <p><Link href={`/login?returnTo=${encodeURIComponent(`/properties/${p.slug}?listing=${p.id}`)}`}>Sign in with a verified email</Link> to contact this listing.</p>}
           </section>}
           <section>
             <h2>Save and compare</h2>

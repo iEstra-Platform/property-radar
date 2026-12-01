@@ -28,10 +28,8 @@ final class AdministrationController
     {
         $user = User::query()->where('public_id', $id)->firstOrFail();
         Gate::authorize('view', $user);
-        $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:1000']]);
-        $members = DB::table('organization_members as m')->join('organizations as o', 'o.id', '=', 'm.organization_id')->where('m.user_id', $user->id)->orderBy('m.id')->simplePaginate(25, ['o.public_id as id', 'o.name', 'm.role']);
 
-        return ApiResponse::success(['id' => $user->public_id, 'name' => $user->name, 'email' => $user->email, 'status' => $user->status, 'email_verified_at' => $user->email_verified_at, 'mfa_enabled' => (bool) $user->two_factor_confirmed_at, 'can_manage' => Gate::allows('manage', $user), 'roles' => DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->where('user_id', $user->id)->limit(30)->get(['roles.public_id as id', 'roles.name']), 'organizations' => $members->items(), 'organizations_has_more' => $members->hasMorePages(), 'deletion_requests' => DB::table('account_deletion_requests')->where('user_id', $user->id)->where('status', 'pending')->limit(1)->get(['public_id as id', 'status', 'reason', 'created_at'])]);
+        return ApiResponse::success(['id' => $user->public_id, 'name' => $user->name, 'email' => $user->email, 'status' => $user->status, 'email_verified_at' => $user->email_verified_at, 'mfa_enabled' => (bool) $user->two_factor_confirmed_at, 'can_manage' => Gate::allows('manage', $user), 'roles' => DB::table('user_roles')->join('roles', 'roles.id', '=', 'user_roles.role_id')->where('user_id', $user->id)->limit(30)->get(['roles.public_id as id', 'roles.name']), 'deletion_requests' => DB::table('account_deletion_requests')->where('user_id', $user->id)->where('status', 'pending')->limit(1)->get(['public_id as id', 'status', 'reason', 'created_at'])]);
     }
 
     public function userHistory(Request $request, string $id, string $section): JsonResponse
@@ -39,10 +37,7 @@ final class AdministrationController
         $user = User::query()->where('public_id', $id)->firstOrFail();
         Gate::authorize('view', $user);
         $data = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:100000'], 'per_page' => ['sometimes', 'integer', Rule::in([25, 50, 100])]]);
-        $organizationIds = DB::table('organization_members')->where('user_id', $user->id)->select('organization_id');
-        $accounts = DB::table('billing_accounts')->where(function ($query) use ($user, $organizationIds) {
-            $query->where('owner_user_id', $user->id)->orWhereIn('organization_id', $organizationIds);
-        })->select('id');
+        $accounts = DB::table('billing_accounts')->where('owner_user_id', $user->id)->where('kind', 'personal')->select('id');
         $query = match ($section) {
             'subscriptions' => DB::table('billing_subscriptions as s')->join('billing_plan_versions as v', 'v.id', '=', 's.plan_version_id')->join('billing_plans as p', 'p.id', '=', 'v.plan_id')->whereIn('s.billing_account_id', $accounts)->select(['s.public_id as id', 'p.name as plan', 'v.interval', 'v.amount_minor', 'v.currency', 's.status', 's.period_start', 's.period_end', 's.renewal_at', 's.created_at']),
             'payments' => DB::table('billing_transactions as t')->whereIn('t.account_id', $accounts)->select(['t.public_id as id', 't.provider', 't.provider_transaction_ref as reference', 't.transaction_type', 't.gross_minor', 't.gateway_fee_minor', 't.settlement_minor', 't.currency', 't.status', 't.paid_at', 't.created_at']),

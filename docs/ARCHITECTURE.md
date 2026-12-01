@@ -1,5 +1,7 @@
 # Architecture
 
+> Owner correction: iestra is a single centrally managed platform with individual account ownership. Historical descriptions of organization workspaces below describe legacy implementation, not the target model. Migration and outstanding dependencies are recorded in ADR 0015; do not delete historical records.
+
 Phase 12's initial Demo module tracks local identity fixture batches in the existing database. It is explicitly enabled and target-guarded; it does not introduce a new stack or a payment simulator. See `DEMO_SEEDERS.md` for scope and outstanding work.
 
 See ADRs for decisions. One platform, two product domains and four application processes.

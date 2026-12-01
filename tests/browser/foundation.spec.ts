@@ -75,7 +75,7 @@ test("homepage location selection uses the existing city identifier", async ({pa
   await expect(page.getByRole("alert").filter({hasText:"Select a matching city"})).toBeVisible();
   await expect(page.getByRole("option", {name:/Browser fixture city/})).toBeAttached();
   const city=await page.getByRole("option", {name:/Browser fixture city/}).getAttribute("value");
-  await page.getByLabel("Location", {exact:true}).selectOption(city!);
+  await page.getByRole("combobox", {name:"Location", exact:true}).selectOption(city!);
   await page.getByRole("button", {name:"Search",exact:true}).click();
   await expect.poll(()=>new URL(page.url()).searchParams.get("location")).toBe(city);
   await expect(page.getByRole("link", {name:"Browser fixture listing"})).toBeVisible();
@@ -83,21 +83,27 @@ test("homepage location selection uses the existing city identifier", async ({pa
   await page.getByLabel("New developments", {exact:true}).check();
   await page.getByLabel("Find a location").fill("Browser fixture city");
   await expect(page.getByRole("option", {name:/Browser fixture city/})).toBeAttached();
-  await page.getByLabel("Location", {exact:true}).selectOption(city!);
+  await page.getByRole("combobox", {name:"Location", exact:true}).selectOption(city!);
   await page.getByRole("button", {name:"Search",exact:true}).click();
   await expect.poll(()=>new URL(page.url()).searchParams.get("city")).toBe(city);
 });
 
-test("homepage geography shortcuts open the selected location", async ({page}) => {
+test("homepage remembers an explicitly selected city and clears it", async ({page}) => {
   await page.goto("/");
-  const shortcut = page.getByRole("link", {name:"Liloan", exact:true});
-  await expect(shortcut).toBeVisible();
-  const href = await shortcut.getAttribute("href");
-  const id = new URL(href!, "http://localhost").searchParams.get("location");
+  await page.getByRole("button", {name:"Choose location"}).click();
+  const picker = page.getByRole("region", {name:"Location"});
+  await picker.getByLabel("Find a location").fill("Liloan");
+  const option = picker.getByRole("option", {name:/Liloan/});
+  await expect(option).toBeAttached();
+  const id = await option.getAttribute("value");
   expect(id).toMatch(/^[0-9a-hjkmnp-tv-z]{26}$/i);
-  await shortcut.click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("location")).toBe(id);
-  await expect(page.getByRole("heading", {level:1})).toBeVisible();
+  await picker.getByLabel("Location", {exact:true}).selectOption(id!);
+  await expect(page.getByRole("heading", {name:"Properties in Liloan"})).toBeVisible();
+  await expect(page.getByRole("link", {name:"Browse properties", exact:true}).first()).toHaveAttribute("href", `/properties?location=${id}`);
+  await page.reload();
+  await expect(page.getByRole("heading", {name:"Properties in Liloan"})).toBeVisible();
+  await page.getByRole("button", {name:"Clear location"}).click();
+  await expect(page.getByRole("heading", {name:"Browse properties", exact:true})).toBeVisible();
 });
 
 test("captures representative redesigned public pages", async ({ page }) => {

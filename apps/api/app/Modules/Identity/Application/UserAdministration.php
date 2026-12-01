@@ -20,7 +20,6 @@ final class UserAdministration
             Gate::authorize('manage', $locked);
             if ($status !== 'active') {
                 $this->owners->ensureRemovable($locked);
-                $this->owners->ensureNoActiveOwnedOrganizations($locked);
             }
             $before = $locked->status;
             $locked->forceFill(['status' => $status])->save();

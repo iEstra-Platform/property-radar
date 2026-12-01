@@ -62,7 +62,6 @@ const configuration: Record<
       ["status", "Status", 110],
       ["email_verified_at", "Email verified", 160],
       ["role_names", "Roles", 220],
-      ["organization_count", "Organizations", 130],
       ["created_at", "Registered", 180],
     ],
     sorts: ["name", "email", "status", "created_at"],
@@ -152,7 +151,6 @@ export function AdministrationResource({ resource }: { resource: Resource }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [verified, setVerified] = useState("");
-  const [organization, setOrganization] = useState("");
   const [dates, setDates] = useState<{
     start: Dayjs | null;
     end: Dayjs | null;
@@ -175,7 +173,6 @@ export function AdministrationResource({ resource }: { resource: Resource }) {
       if (search) params.set("q", search);
       if (status) params.set("status", status);
       if (verified) params.set("verified", verified);
-      if (organization) params.set("organization_id", organization);
       if (dates.start?.isValid())
         params.set("from", dates.start.format("YYYY-MM-DD"));
       if (dates.end?.isValid())
@@ -223,7 +220,7 @@ export function AdministrationResource({ resource }: { resource: Resource }) {
           : response.pagination.has_more,
       };
     },
-    [resource, search, status, verified, organization, dates, chronological],
+    [resource, search, status, verified, dates, chronological],
   );
   const columns: GridColDef<Row>[] = settings.fields.map(
     ([field, headerName, width]) => ({
@@ -341,12 +338,6 @@ export function AdministrationResource({ resource }: { resource: Resource }) {
               <option value="yes">Verified</option>
               <option value="no">Unverified</option>
             </TextField>
-            <TextField
-              label="Organization public ID"
-              size="small"
-              value={organization}
-              onChange={(event) => setOrganization(event.target.value)}
-            />
           </>
         )}
         {chronological && (
@@ -399,8 +390,6 @@ interface UserDetails {
   mfa_enabled: boolean;
   email_verified_at: string | null;
   roles: { id: string; name: string }[];
-  organizations: { id: string; name: string; role: string }[];
-  organizations_has_more: boolean;
   deletion_requests: { id: string; reason: string; created_at: string }[];
 }
 interface RoleDetails {
@@ -427,9 +416,8 @@ function ResourceDetails({
   onChanged: () => void;
 }) {
   const userResource = resource === "users" || resource === "administrators";
-  const [membershipPage, setMembershipPage] = useState(1);
   const user = useApiData<ApiSuccess<UserDetails>>(
-    userResource ? `/admin/users/${row.id}?page=${membershipPage}` : null,
+    userResource ? `/admin/users/${row.id}` : null,
   );
   const role = useApiData<ApiSuccess<RoleDetails>>(
     resource === "roles" ? `/admin/roles/${row.id}` : null,
@@ -510,24 +498,6 @@ function ResourceDetails({
                 {user.data.data.roles.map((item) => item.name).join(", ") ||
                   "None"}
               </Typography>
-              <Typography variant="h6">Organization memberships</Typography>
-              {user.data.data.organizations.map((org) => (
-                <Typography key={org.id}>
-                  {org.name} · {org.role}
-                </Typography>
-              ))}
-              <Stack direction="row">
-                {membershipPage > 1 && (
-                  <Button onClick={() => setMembershipPage(membershipPage - 1)}>
-                    Previous memberships
-                  </Button>
-                )}
-                {user.data.data.organizations_has_more && (
-                  <Button onClick={() => setMembershipPage(membershipPage + 1)}>
-                    Next memberships
-                  </Button>
-                )}
-              </Stack>
               {user.data.data.deletion_requests.map((request) => (
                 <Alert key={request.id} severity="warning">
                   Deletion request: {request.reason}

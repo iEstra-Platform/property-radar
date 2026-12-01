@@ -23,10 +23,10 @@ final class PropertyDetails
         if ($request->filled('listing')) {
             $q->where('l.public_id', $request->input('listing'));
         }
-        $listing = $q->orderByDesc('l.published_at')->orderByDesc('l.id')->select(['l.id', 'l.public_id', 'l.title', 'l.description', 'l.asking_price_minor', 'l.currency', 'l.transaction_type', 'l.status', 'l.original_url', 'l.foreclosed', 'l.bank_acquired', 'l.government_acquired', 'l.resale', 'l.distressed', 'l.distress_evidence_url', 'l.last_checked_at', 'l.expires_at', 'p.id as property_internal', 'p.public_id as property_id', 'p.slug', 'p.title as property_title', 'p.lot_area', 'p.floor_area', 'p.bedrooms', 'p.bathrooms', 't.name as property_type', 's.name as source', 'c.name as city', 'b.name as barangay', 'loc.coordinate_precision'])
-            ->selectRaw("EXISTS (SELECT 1 FROM organizations o WHERE o.id=l.organization_id AND o.status='active') AS inquiry_available")
+        $listing = $q->orderByDesc('l.published_at')->orderByDesc('l.id')->select(['l.id', 'l.public_id', 'l.title', 'l.description', 'l.asking_price_minor', 'l.currency', 'l.transaction_type', 'l.rental_period', 'l.status', 'l.original_url', 'l.foreclosed', 'l.bank_acquired', 'l.government_acquired', 'l.resale', 'l.distressed', 'l.distress_evidence_url', 'l.last_checked_at', 'l.expires_at', 'p.id as property_internal', 'p.public_id as property_id', 'p.slug', 'p.title as property_title', 'p.lot_area', 'p.floor_area', 'p.bedrooms', 'p.bathrooms', 't.name as property_type', 's.name as source', 'c.name as city', 'b.name as barangay', 'loc.coordinate_precision'])
+            ->selectRaw("EXISTS (SELECT 1 FROM users u WHERE u.id=l.contact_user_id AND u.status='active' AND u.email_verified_at IS NOT NULL) AS inquiry_available")
             ->selectRaw('ST_X(loc.public_point) AS longitude, ST_Y(loc.public_point) AS latitude')->firstOrFail();
-        $media = DB::table('property_media')->where('property_id', $listing->property_internal)->where('status', 'ready')->orderBy('sort_order')->orderBy('id')->cursorPaginate(8, ['id', 'public_id', 'alt', 'sort_order']);
+        $media = DB::table('property_media')->where('property_id', $listing->property_internal)->where('status', 'ready')->whereRaw('length(trim(reuse_authorization)) > 0')->orderBy('sort_order')->orderBy('id')->cursorPaginate(8, ['id', 'public_id', 'alt', 'sort_order']);
         $listing->media_next_cursor = $media->nextCursor()?->encode();
         $listing->media = collect($media->items())->map(fn ($m) => ['id' => $m->public_id, 'alt' => $m->alt, 'url' => '/api/v1/properties/media/'.$m->public_id.'/display', 'thumbnail_url' => '/api/v1/properties/media/'.$m->public_id.'/thumb']);
         $listing->features = DB::table('property_feature_values as v')->join('property_features as f', 'f.id', '=', 'v.feature_id')->where('v.property_id', $listing->property_internal)->where('f.active', true)->orderBy('f.name')->limit(50)->get(['f.name', 'v.value']);
@@ -50,7 +50,7 @@ final class PropertyDetails
     {
         $property = $this->visible($slug);
 
-        return ApiResponse::page(DB::table('property_media')->where('property_id', $property->id)->where('status', 'ready')->orderBy('sort_order')->orderBy('id')->cursorPaginate(8, ['id', 'public_id', 'alt', 'sort_order']), function ($row) {
+        return ApiResponse::page(DB::table('property_media')->where('property_id', $property->id)->where('status', 'ready')->whereRaw('length(trim(reuse_authorization)) > 0')->orderBy('sort_order')->orderBy('id')->cursorPaginate(8, ['id', 'public_id', 'alt', 'sort_order']), function ($row) {
             $row = ApiResponse::publicIdentifier($row);
             $row->url = '/api/v1/properties/media/'.$row->id.'/display';
 

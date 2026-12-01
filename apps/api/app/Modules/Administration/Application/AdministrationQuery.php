@@ -37,7 +37,6 @@ final class AdministrationQuery
         $sorts = ['name' => 'u.name', 'email' => 'u.email', 'status' => 'u.status', 'created_at' => 'u.created_at'];
         $data = $this->parameters($request, array_keys($sorts));
         $query = DB::table('users as u')->select(['u.public_id as id', 'u.name', 'u.email', 'u.status', 'u.email_verified_at', 'u.created_at']);
-        $query->selectSub(DB::table('organization_members as m')->whereColumn('m.user_id', 'u.id')->selectRaw('COUNT(*)'), 'organization_count');
         $query->selectSub(DB::table('user_roles as ur')->join('roles as r', 'r.id', '=', 'ur.role_id')->whereColumn('ur.user_id', 'u.id')->selectRaw("string_agg(r.name, ', ' ORDER BY r.name)"), 'role_names');
         if ($administrators) {
             $query->whereExists(fn (Builder $q) => $q->selectRaw('1')->from('user_roles as ur')->join('roles as r', 'r.id', '=', 'ur.role_id')->whereColumn('ur.user_id', 'u.id')->where('r.privileged', true));
@@ -57,9 +56,6 @@ final class AdministrationQuery
         }
         if (! empty($data['verified'])) {
             $data['verified'] === 'yes' ? $query->whereNotNull('u.email_verified_at') : $query->whereNull('u.email_verified_at');
-        }
-        if (! empty($data['organization_id'])) {
-            $query->whereExists(fn (Builder $q) => $q->selectRaw('1')->from('organization_members as m')->join('organizations as o', 'o.id', '=', 'm.organization_id')->whereColumn('m.user_id', 'u.id')->where('o.public_id', $data['organization_id']));
         }
         $this->order($query, $data, $sorts, 'u.created_at', 'u.id');
 

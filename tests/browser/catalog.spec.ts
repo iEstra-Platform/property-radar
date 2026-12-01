@@ -51,23 +51,43 @@ test.describe("Condominium discovery accessibility and errors", () => {
   });
 });
 
- test("homepage previews distinct Cebu fixture collections", async ({ page }) => {
+ test("homepage previews distinct collections in the selected city", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const properties = page.getByRole("region", { name: "Properties in Cebu" });
-  const condos = page.getByRole("region", { name: "Condo developments in Cebu" });
+  await page.getByRole("button", {name:"Choose location"}).click();
+  const picker = page.getByRole("region", {name:"Location"});
+  await picker.getByLabel("Find a location").fill("Liloan");
+  const option = picker.getByRole("option", {name:/Liloan/});
+  await expect(option).toBeAttached();
+  const cityId = await option.getAttribute("value");
+  await picker.getByLabel("Location", {exact:true}).selectOption(cityId!);
+  const properties = page.getByRole("region", { name: "Properties in Liloan" });
+  const condos = page.getByRole("region", { name: "Condo developments in Liloan" });
   await expect(properties.getByRole("link", { name: "Browser Cebu fixture listing" })).toHaveAttribute("href", /\/properties\/browser-cebu-fixture\?listing=/);
   await expect(properties.getByText("Image unavailable")).toBeVisible();
   await expect(condos.getByText("Project image unavailable")).toBeVisible();
   await expect(condos.getByText("Price not disclosed")).toBeVisible();
   await expect(condos.getByText("Unknown", { exact: true }).first()).toBeVisible();
   await expect(condos.getByRole("link", { name: /Browser Cebu fixture development/ })).toHaveAttribute("href", "/condos/browser-cebu-development");
-  await expect(properties.getByRole("link", { name: "Browse properties" })).toHaveAttribute("href", "/properties?market=cebu");
-  await expect(condos.getByRole("link", { name: "Browse condo developments" })).toHaveAttribute("href", "/condos?market=cebu");
+  await expect(properties.getByRole("link", { name: "Browse properties" })).toHaveAttribute("href", `/properties?location=${cityId}`);
+  await expect(condos.getByRole("link", { name: "Browse condo developments" })).toHaveAttribute("href", `/condos?city=${cityId}`);
   await page.screenshot({ path: "artifacts/phase12a/home-inventory-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: "artifacts/phase12a/home-inventory-mobile.png", fullPage: true });
   await condos.getByRole("link", { name: /Browser Cebu fixture development/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Browser Cebu fixture development" })).toBeVisible();
+ });
+
+ test("a city with no developments does not show developments from another city", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", {name:"Choose location"}).click();
+  const picker = page.getByRole("region", {name:"Location"});
+  await picker.getByLabel("Find a location").fill("Browser fixture city");
+  const option = picker.getByRole("option", {name:/Browser fixture city/});
+  await expect(option).toBeAttached();
+  await picker.getByLabel("Location", {exact:true}).selectOption((await option.getAttribute("value"))!);
+  const condos = page.getByRole("region", {name:"Condo developments in Browser fixture city"});
+  await expect(condos.getByText("No published condo developments are currently available in Browser fixture city.", {exact:false})).toBeVisible();
+  await expect(condos.getByText("Browser Cebu fixture development")).toHaveCount(0);
  });

@@ -1,5 +1,7 @@
 # Billing and PayMongo (Phase 07)
 
+The owner has discontinued organization billing for new customer workflows. Customer billing selection is restricted to the signed-in user's personal account; historical organization financial records remain intact for authorized finance reporting. Demo subscription fixtures are not yet implemented.
+
 Phase 12 payment simulation is not implemented. The demo payment configuration flag defaults to false and does not activate a gateway; no simulated billing records have been created by the identity seeder.
 
 Billing is a modular monolith boundary. It owns personal/organization billing accounts, configurable plans, immutable plan-price versions, feature definitions, subscription and status history, usage, invoices and snapshots, attempts, transactions, payment metadata, refunds, disputes, credit notes, adjustments, signed webhook records, reconciliation records, settlements, ledger postings, promotional codes and complimentary entitlement grants. Values are integer PHP centavos. Ordinary admin CRUD cannot delete or rewrite financial history.

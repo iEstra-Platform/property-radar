@@ -9,7 +9,7 @@ Route::get('marketplace/service-providers', [PublicMarketplaceController::class,
 Route::middleware(['auth:sanctum', 'identity.session', 'verified'])->group(function () {
     Route::get('account/marketing-consents', [MarketingConsentController::class, 'index']);
     Route::put('account/marketing-consents', [MarketingConsentController::class, 'update'])->middleware('throttle:security');
-    Route::prefix('organizations/{id}/portal')->whereUlid('id')->group(function () {
+    Route::prefix('account/business')->group(function () {
         Route::get('profile', [BusinessPortalController::class, 'profile']);
         Route::put('profile', [BusinessPortalController::class, 'saveProfile'])->middleware(['recent-auth', 'throttle:security']);
         Route::get('listings', [BusinessPortalController::class, 'listings']);

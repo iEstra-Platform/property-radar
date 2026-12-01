@@ -1,4 +1,2 @@
-import { AdministrationResource } from "../../features/administration/resource-page";
-export default function Page() {
-  return <AdministrationResource resource="organizations" />;
-}
+import { notFound } from "next/navigation";
+export default function Page() { notFound(); }

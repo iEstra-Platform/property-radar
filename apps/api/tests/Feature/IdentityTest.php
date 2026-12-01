@@ -90,7 +90,7 @@ class IdentityTest extends TestCase
     {
         $user = $this->person('buyer', ['email_verified_at' => null]);
         $this->login($user);
-        $this->getJson('/api/v1/organizations')->assertForbidden();
+        $this->getJson('/api/v1/account/business/profile')->assertForbidden();
         $path = URL::temporarySignedRoute('verification.verify', now()->addMinutes(5), ['id' => $user->public_id, 'hash' => sha1($user->email)], false);
         $this->getJson($path.'&signature=invalid')->assertForbidden();
         $this->getJson($path)->assertOk();
@@ -214,7 +214,7 @@ class IdentityTest extends TestCase
         $this->getJson('/api/v1/admin/users?per_page=101')->assertUnprocessable();
         $this->getJson('/api/v1/admin/users?sort=password')->assertUnprocessable();
         $this->assertArrayNotHasKey('password', $page->json('data.0'));
-        foreach (['administrators', 'organizations', 'roles', 'account-activity', 'verification-requests', 'audit-logs'] as $resource) {
+        foreach (['administrators', 'roles', 'account-activity', 'audit-logs'] as $resource) {
             $this->getJson('/api/v1/admin/'.$resource.'?per_page=25')->assertOk()->assertJsonPath('pagination.per_page', 25);
         }
     }
@@ -242,43 +242,14 @@ class IdentityTest extends TestCase
         }
     }
 
-    public function test_organization_isolation_switching_and_ownership_invariants(): void
+    public function test_organization_workspace_routes_are_unavailable(): void
     {
-        $owner = $this->person();
-        $outsider = $this->person();
-        $this->login($owner);
-        $id = $this->postJson('/api/v1/organizations', ['name' => 'Fixture brokerage', 'type' => 'brokerage'])->assertCreated()->json('data.id');
-        $this->postJson('/api/v1/organizations/'.$id.'/switch')->assertOk();
-        $this->getJson('/api/v1/organizations/'.$id)->assertOk()->assertJsonPath('data.active', true);
-        $this->deleteJson('/api/v1/organizations/'.$id.'/members/'.$owner->public_id, ['reason' => 'Fixture removal'])->assertUnprocessable();
-        $this->postJson('/api/v1/auth/logout');
-        $this->login($outsider);
-        $this->getJson('/api/v1/organizations/'.$id)->assertNotFound();
-        $this->getJson('/api/v1/organizations/'.$id.'/members')->assertNotFound();
+        $this->login($this->person());
+        $id = strtolower((string) Str::ulid());
+        $this->getJson('/api/v1/organizations')->assertNotFound();
+        $this->postJson('/api/v1/organizations', ['name' => 'Fixture', 'type' => 'brokerage'])->assertNotFound();
         $this->postJson('/api/v1/organizations/'.$id.'/switch')->assertNotFound();
-    }
-
-    public function test_invitation_is_email_bound_single_use_and_capacity_checked(): void
-    {
-        $owner = $this->person();
-        $invitee = $this->person();
-        $outsider = $this->person();
-        $this->login($owner);
-        $id = $this->postJson('/api/v1/organizations', ['name' => 'Fixture developer', 'type' => 'developer'])->json('data.id');
-        $this->postJson('/api/v1/organizations/'.$id.'/invitations', ['email' => $invitee->email, 'role' => 'manager'])->assertCreated();
-        $orgId = DB::table('organizations')->where('public_id', $id)->value('id');
-        $token = Str::random(64);
-        DB::table('organization_invitations')->where('organization_id', $orgId)->update(['token_hash' => hash('sha256', $token)]);
-        $this->postJson('/api/v1/auth/logout');
-        $this->login($outsider);
-        $this->postJson('/api/v1/organizations/invitations/accept', ['token' => $token])->assertForbidden();
-        $this->postJson('/api/v1/auth/logout');
-        $this->login($invitee);
-        $this->postJson('/api/v1/organizations/invitations/accept', ['token' => $token])->assertOk();
-        $this->postJson('/api/v1/organizations/invitations/accept', ['token' => $token])->assertNotFound();
-        $this->getJson('/api/v1/organizations/'.$id.'/members')->assertOk();
-        DB::table('feature_entitlements')->where('key', 'organization.members.limit')->update(['free_value' => 2]);
-        $this->postJson('/api/v1/organizations/'.$id.'/invitations', ['email' => 'capacity@example.test', 'role' => 'member'])->assertUnprocessable();
+        $this->postJson('/api/v1/organizations/'.$id.'/invitations', ['email' => 'fixture@example.test'])->assertNotFound();
     }
 
     public function test_feature_limits_are_enforced_atomically_and_preferences_validated(): void
@@ -311,7 +282,7 @@ class IdentityTest extends TestCase
     {
         $this->get('/api/v1/account/profile')->assertUnauthorized()->assertJsonPath('error.code', 'unauthenticated');
         $this->login($this->person(attributes: ['email_verified_at' => null]));
-        $this->get('/api/v1/organizations')->assertForbidden()->assertJsonPath('error.code', 'http_error');
+        $this->get('/api/v1/account/business/profile')->assertForbidden()->assertJsonPath('error.code', 'http_error');
     }
 
     public function test_every_administrator_route_declares_all_security_boundaries(): void
@@ -344,16 +315,6 @@ class IdentityTest extends TestCase
         $this->getJson('/api/v1/account/profile')->assertOk();
         $this->travel(config('identity.session_absolute_minutes') + 1)->minutes();
         $this->getJson('/api/v1/account/profile')->assertUnauthorized();
-    }
-
-    public function test_organization_api_allowance_is_server_enforced_without_blocking_account_recovery(): void
-    {
-        $this->login($this->person());
-        DB::table('feature_entitlements')->where('key', 'api.requests.limit')->update(['free_value' => 1]);
-        $this->getJson('/api/v1/organizations')->assertOk();
-        $this->getJson('/api/v1/organizations')->assertUnprocessable();
-        $this->getJson('/api/v1/account/profile')->assertOk();
-        $this->postJson('/api/v1/auth/logout')->assertOk();
     }
 
     public function test_account_cursors_round_trip_without_exposing_numeric_ids_or_session_hashes(): void

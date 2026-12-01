@@ -1,6 +1,5 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { createHmac } from "node:crypto";
-const organizationName = `Browser organization fixture ${Date.now()}`;
 const password = "Browser-fixture-password-123!";
 async function mailLink(
   request: APIRequestContext,
@@ -64,7 +63,7 @@ function totp(secret: string): string {
 }
 test.describe.serial("identity and administration", () => {
   test.setTimeout(90_000);
-  test("cookies, CSRF, public account, organization workflow and sign-out", async ({
+  test("cookies, CSRF, individual business profile and sign-out", async ({
     page,
     context,
   }) => {
@@ -86,31 +85,13 @@ test.describe.serial("identity and administration", () => {
     expect(cookie?.httpOnly).toBe(true);
     expect(cookie?.sameSite).toBe("Lax");
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
-    await page
-      .getByRole("link", { name: "Organizations", exact: true })
-      .click();
-    await page
-      .getByLabel("Organization name", { exact: true })
-      .fill(organizationName);
-    await page.getByLabel("Organization type").selectOption("brokerage");
-    await page.getByRole("button", { name: "Create organization" }).click();
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: organizationName,
-      }),
-    ).toBeVisible();
-    await page
-      .getByLabel("Business information for verification (20–1000 characters)")
-      .fill(
-        "Development fixture organization for browser acceptance tests only.",
-      );
-    await page
-      .getByRole("button", { name: "Submit verification request" })
-      .click();
-    await expect(
-      page.getByText("brokerage · active · pending", { exact: true }),
-    ).toBeVisible();
+    await page.getByRole("link", { name: "Business portal", exact: true }).click();
+    await page.getByLabel("Public display name").fill("Browser fixture services");
+    await page.getByLabel("Public URL slug").fill(`browser-fixture-${Date.now()}`);
+    await page.getByLabel("Business type").selectOption("service-provider");
+    await page.getByLabel("Reason for changes").fill("Browser fixture profile review");
+    await page.getByRole("button", { name: "Save and submit for review" }).click();
+    await expect(page.getByText("Profile saved and sent for review.")).toBeVisible();
     await page.goto("http://127.0.0.1:3101");
     await expect(
       page
@@ -176,10 +157,8 @@ test.describe.serial("identity and administration", () => {
     for (const [path, title] of [
       ["users", "Users"],
       ["administrators", "Administrators"],
-      ["organizations", "Organizations"],
       ["roles", "Roles and permissions"],
       ["account-activity", "Account activity"],
-      ["verification-requests", "Verification requests"],
       ["audit-logs", "Audit logs"],
     ]) {
       const response = page.waitForResponse(
@@ -232,23 +211,6 @@ test.describe.serial("identity and administration", () => {
     await expect(
       page.getByRole("row").filter({ hasText: "partner@browser.example.test" }),
     ).toContainText("suspended");
-    await page
-      .getByRole("navigation", { name: "Administration navigation" })
-      .getByRole("link", { name: "Verification requests", exact: true })
-      .click();
-    await page
-      .getByRole("row")
-      .filter({ hasText: organizationName })
-      .getByRole("button", { name: "View", exact: true })
-      .click();
-    await page
-      .getByLabel("Administrative reason")
-      .fill("Browser fixture verification acceptance check");
-    await page.getByRole("button", { name: "Approve verification" }).click();
-    await expect(page.getByRole("dialog")).not.toBeVisible();
-    await expect(
-      page.getByRole("row").filter({ hasText: organizationName }),
-    ).toContainText("approved");
     await page.getByRole("button", { name: "Security", exact: true }).click();
     await page
       .getByRole("navigation", { name: "Administration navigation" })

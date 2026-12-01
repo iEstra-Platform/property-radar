@@ -22,6 +22,7 @@ export function PropertyCard({ property }: { property: PropertyCardData }) {
           width={640}
           height={420}
           sizes="(max-width: 680px) 100vw, (max-width: 1100px) 50vw, 33vw"
+          unoptimized
           loading="lazy"
         />
       ) : <div className="property-image-empty">Image unavailable</div>}

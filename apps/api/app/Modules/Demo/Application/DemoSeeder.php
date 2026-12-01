@@ -4,6 +4,7 @@ namespace App\Modules\Demo\Application;
 
 use App\Modules\Identity\Application\OwnerProtection;
 use App\Modules\Identity\Domain\SecurityAudit;
+use Database\Seeders\Demo\GeographySeeder;
 use Database\Seeders\Demo\IdentitySeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ use Throwable;
 
 final class DemoSeeder
 {
-    public function __construct(private DemoGuard $guard, private IdentitySeeder $identity, private SecurityAudit $audit) {}
+    public function __construct(private DemoGuard $guard, private IdentitySeeder $identity, private GeographySeeder $geography, private SecurityAudit $audit) {}
 
     /** @return array{id:string,count:int,reused:bool} */
     public function seed(string $profile, int $seed): array
@@ -28,7 +29,14 @@ final class DemoSeeder
             $existing = DB::table('demo_seed_batches')->whereIn('status', ['running', 'completed', 'partial'])->first();
             if ($existing) {
                 if ($existing->status === 'completed' && $existing->profile === $profile && (int) $existing->random_seed === $seed) {
-                    return ['id' => $existing->id, 'count' => DB::table('demo_seed_records')->where('batch_id', $existing->id)->count(), 'reused' => true];
+                    DB::transaction(function () use ($existing) {
+                        $this->geography->create($existing->id);
+                        $counts = json_decode($existing->counts, true, 512, JSON_THROW_ON_ERROR);
+                        $counts['shared_geography'] = DB::table('demo_seed_records')->where('batch_id', $existing->id)->whereIn('resource', ['geography_regions', 'geography_provinces', 'geography_cities'])->count();
+                        DB::table('demo_seed_batches')->where('id', $existing->id)->update(['counts' => json_encode($counts, JSON_THROW_ON_ERROR)]);
+                    });
+
+                    return ['id' => $existing->id, 'count' => DB::table('demo_seed_records')->where('batch_id', $existing->id)->where('resource', 'users')->count(), 'reused' => true];
                 }
                 throw new RuntimeException('An existing demo batch must be reviewed before starting another.');
             }
@@ -42,6 +50,7 @@ final class DemoSeeder
                     app(OwnerProtection::class)->lock();
                     DB::table('demo_seed_batches')->insert(['id' => $batch, 'profile' => $profile, 'random_seed' => $seed, 'generator_version' => 'identity-1', 'reference_date' => now()->toDateString(), 'status' => 'running', 'counts' => '{}', 'started_at' => now()]);
                     $credentials = $this->identity->create($batch, $profile);
+                    $this->geography->create($batch);
                     $previousMask = umask(0077);
                     try {
                         $file = fopen($path, 'x');
@@ -60,7 +69,7 @@ final class DemoSeeder
                         fclose($file);
                     }
                     $count = count($credentials);
-                    DB::table('demo_seed_batches')->where('id', $batch)->update(['status' => 'completed', 'counts' => json_encode(['users' => $count], JSON_THROW_ON_ERROR), 'completed_at' => now()]);
+                    DB::table('demo_seed_batches')->where('id', $batch)->update(['status' => 'completed', 'counts' => json_encode(['users' => $count, 'shared_geography' => 12], JSON_THROW_ON_ERROR), 'completed_at' => now()]);
                     $this->audit->record(null, 'demo.identity_seeded', 'demo_batch', $batch, [], [], 'Explicit local demo fixture generation');
 
                     return ['id' => $batch, 'count' => $count, 'reused' => false];

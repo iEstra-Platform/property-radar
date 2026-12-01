@@ -60,6 +60,18 @@ final class BillingTest extends TestCase
         $this->assertSame('cancelled', DB::table('billing_subscriptions')->value('status'));
     }
 
+    public function test_checkout_cannot_use_another_persons_billing_account(): void
+    {
+        $user = $this->person();
+        $other = $this->person();
+        $account = DB::table('billing_accounts')->insertGetId(['owner_user_id' => $other->id, 'kind' => 'personal', 'currency' => 'PHP', 'created_at' => now(), 'updated_at' => now()]);
+        $accountPublic = DB::table('billing_accounts')->where('id', $account)->value('public_id');
+        $version = DB::table('billing_plan_versions')->where('amount_minor', '>', 0)->value('public_id');
+        $this->login($user);
+        $this->postJson('/api/v1/billing/checkout', ['price_id' => $version, 'billing_account_id' => $accountPublic])->assertNotFound();
+        $this->assertDatabaseCount('billing_invoices', 0);
+    }
+
     public function test_invalid_webhook_signature_is_rejected_before_event_storage(): void
     {
         $gateway = \Mockery::mock(PaymentGateway::class);
@@ -101,6 +113,25 @@ final class BillingTest extends TestCase
         app(ProcessPayMongoEvent::class)->handle($eventId);
         $this->assertSame(1, DB::table('billing_transactions')->count());
         $this->assertSame(1, DB::table('billing_subscriptions')->count());
+
+        // A distinct delivery for the same payment is safe; a different
+        // payment for an already paid invoice must not be silently accepted.
+        $original = DB::table('billing_webhook_events')->where('id', $eventId)->first();
+        $replayId = DB::table('billing_webhook_events')->insertGetId(['provider' => 'paymongo', 'environment' => 'test', 'provider_event_id' => 'evt_pay_replay', 'event_type' => $original->event_type, 'payload' => $original->payload, 'status' => 'queued', 'received_at' => now()]);
+        app(ProcessPayMongoEvent::class)->handle($replayId);
+        $this->assertSame('processed', DB::table('billing_webhook_events')->where('id', $replayId)->value('status'));
+
+        $payload = json_decode($original->payload, true, flags: JSON_THROW_ON_ERROR);
+        $payload['checkout_session']['attributes']['payments'][0]['id'] = 'pay_other';
+        $conflictId = DB::table('billing_webhook_events')->insertGetId(['provider' => 'paymongo', 'environment' => 'test', 'provider_event_id' => 'evt_pay_conflict', 'event_type' => $original->event_type, 'payload' => json_encode($payload, JSON_THROW_ON_ERROR), 'status' => 'queued', 'received_at' => now()]);
+        try {
+            app(ProcessPayMongoEvent::class)->handle($conflictId);
+            $this->fail('A different payment must require reconciliation.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('paid_invoice_payment_conflict', $exception->getMessage());
+        }
+        $this->assertSame('queued', DB::table('billing_webhook_events')->where('id', $conflictId)->value('status'));
+        $this->assertSame(1, DB::table('billing_transactions')->count());
     }
 
     public function test_webhook_payment_amount_mismatch_cannot_activate_subscription(): void

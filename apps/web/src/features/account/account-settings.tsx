@@ -57,8 +57,7 @@ export function AccountSettings() {
       <section className="account-section">
         <h2>Request account deletion</h2>
         <p>
-          Your request will be recorded for privacy review. Transfer ownership
-          of active organizations before requesting deletion.
+          Your request will be recorded for privacy review.
         </p>
         <RequestForm
           path="/account/deletion-request"

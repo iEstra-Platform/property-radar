@@ -57,6 +57,7 @@ export interface PropertyListing {
   asking_price_minor: number | null;
   currency: string;
   transaction_type: "sale" | "rent" | "auction";
+  rental_period?: "day" | "week" | "month" | "year" | null;
   status: string;
   last_checked_at: string | null;
   published_at?: string;

@@ -112,10 +112,10 @@ const listingFields: Field[] = [
     required: true,
   },
   {
-    name: "organization_id",
-    label: "Broker or provider organization",
+    name: "contact_user_id",
+    label: "Listing contact account",
     kind: "lookup",
-    resource: "organizations",
+    resource: "users",
   },
   {
     name: "external_reference",
@@ -142,6 +142,13 @@ const listingFields: Field[] = [
     label: "Asking price (₱)",
     kind: "money",
     helper: "Leave unknown prices blank. Use at most two decimal places.",
+  },
+  {
+    name: "rental_period",
+    label: "Rental period (rent listings only)",
+    kind: "select",
+    options: ["day", "week", "month", "year"],
+    helper: "Leave blank when the rental period is unknown.",
   },
   {
     name: "expires_at",

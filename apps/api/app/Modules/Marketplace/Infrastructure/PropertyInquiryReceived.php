@@ -11,7 +11,7 @@ final class PropertyInquiryReceived extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private string $listingTitle, private string $organizationId)
+    public function __construct(private string $listingTitle)
     {
         $this->afterCommit();
     }
@@ -24,6 +24,6 @@ final class PropertyInquiryReceived extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject('New property inquiry')->line('A buyer sent an inquiry about '.$this->listingTitle.'.')->action('Open business portal', config('app.url').'/account/business?organization='.urlencode($this->organizationId))->line('Buyer contact details are available in the portal because the buyer consented to share them for this inquiry.');
+        return (new MailMessage)->subject('New property inquiry')->line('A buyer sent an inquiry about '.$this->listingTitle.'.')->action('Open business portal', config('app.url').'/account/business')->line('Buyer contact details are available in the portal because the buyer consented to share them for this inquiry.');
     }
 }

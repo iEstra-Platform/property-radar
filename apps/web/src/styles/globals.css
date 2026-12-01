@@ -601,7 +601,7 @@ nav a:hover {
 /* Phase 11B: original illustrative hero, not a listing photograph. */
 .home-locations {padding:var(--space-lg) var(--space-xl);}
 .home-locations h2 {font-size:1.25rem;margin:0 0 var(--space-md);}
-.home-locations div {display:flex;flex-wrap:wrap;gap:var(--space-sm);}
+.home-locations > button { margin-right: var(--space-md); }
 .home-locations a {display:inline-block;padding:.5rem .8rem;border:var(--border);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-primary);}
 .home-hero {position:relative; isolation:isolate; overflow:hidden; display:flex; min-height:500px; margin:var(--space-lg) var(--space-xl); padding:3.25rem var(--space-xl); border:0; border-radius:var(--radius-panel); align-items:center; justify-content:center; flex-direction:column; gap:var(--space-xl); background:var(--color-primary);}
 .home-hero::after {content:""; position:absolute; inset:0; z-index:-1; background:rgba(9,31,26,.68);}

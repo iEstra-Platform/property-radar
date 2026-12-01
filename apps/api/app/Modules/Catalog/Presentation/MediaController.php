@@ -56,6 +56,7 @@ final class MediaController
         abort_unless(in_array($size, ['thumb', 'display'], true), 404);
         $media = DB::table('property_media')->where('public_id', $id)->where('status', 'ready')->firstOrFail();
         if (! $request->is('api/v1/admin/*')) {
+            abort_if(trim($media->reuse_authorization) === '', 404);
             abort_unless($this->discovery->published()->where('p.id', $media->property_id)->exists(), 404);
         }
         $key = $size === 'thumb' ? $media->thumbnail_key : $media->display_key;
@@ -65,6 +66,6 @@ final class MediaController
         $bytes = $disk->get($key);
         abort_unless(is_string($bytes), 404);
 
-        return response($bytes, 200, ['Content-Type' => 'image/jpeg', 'Content-Length' => (string) strlen($bytes), 'Cache-Control' => 'private, max-age=60', 'X-Content-Type-Options' => 'nosniff']);
+        return response($bytes, 200, ['Content-Type' => 'image/jpeg', 'Content-Length' => (string) strlen($bytes), 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

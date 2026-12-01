@@ -13,7 +13,7 @@ final class LookupController
     public function __invoke(Request $request, string $resource): JsonResponse
     {
         $input = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'id' => ['nullable', 'ulid'], 'level' => ['nullable', Rule::in(['region', 'province', 'city', 'barangay'])], 'cursor' => ['nullable', 'string', 'max:2048']]);
-        $private = in_array($resource, ['properties', 'listings', 'organizations'], true);
+        $private = in_array($resource, ['properties', 'listings', 'users'], true);
         if ($private) {
             abort_unless($request->user()?->hasPermission('catalog.read'), 403);
         }
@@ -24,7 +24,7 @@ final class LookupController
             'locations' => DB::table('geographic_places')->select(['public_id', 'name', 'level', 'psgc_code', 'parent_id'])->when(isset($input['level']), fn ($q) => $q->where('level', $input['level'])),
             'properties' => DB::table('properties')->whereNull('archived_at')->select(['public_id', 'title as name', 'canonical_reference']),
             'listings' => DB::table('property_listings')->select(['public_id', 'title as name', 'status']),
-            'organizations' => DB::table('organizations')->where('status', 'active')->select(['public_id', 'name']),
+            'users' => DB::table('users')->where('status', 'active')->whereNotNull('email_verified_at')->select(['public_id', 'name']),
             default => abort(404),
         };
         $column = in_array($resource, ['properties', 'listings'], true) ? 'title' : 'name';

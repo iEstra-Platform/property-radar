@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Modules\CondoRadar\Infrastructure\RefreshDevelopmentSummary;
 use App\Modules\Identity\Infrastructure\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,6 +112,42 @@ final class CondoRadarTest extends TestCase
         $this->getJson('/api/v1/condos/saved')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
         $this->deleteJson('/api/v1/condos/'.$id.'/save')->assertOk();
         $this->getJson('/api/v1/condos/saved')->assertJsonCount(0, 'data');
+    }
+
+    public function test_revoked_development_source_is_hidden_across_public_surfaces(): void
+    {
+        $id = $this->development();
+        $development = DB::table('condo_developments')->where('public_id', $id)->first();
+        $media = DB::table('condo_project_media')->insertGetId(['development_id' => $development->id, 'object_key' => 'fixture/original', 'thumbnail_key' => 'fixture/thumb', 'alt' => 'Fixture image', 'reuse_authorization' => 'Isolated fixture permission', 'status' => 'ready']);
+        $mediaId = DB::table('condo_project_media')->where('id', $media)->value('public_id');
+        $this->postJson('/api/v1/condos/'.$id.'/save')->assertCreated();
+        DB::table('condo_sources')->where('public_id', $this->source)->update(['active' => false]);
+        $this->getJson('/api/v1/condos')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/condos/'.$development->slug)->assertNotFound();
+        $this->getJson('/api/v1/condos/'.$development->slug.'/sections/towers')->assertNotFound();
+        $this->get('/api/v1/condos/media/'.$mediaId)->assertNotFound();
+        $this->getJson('/api/v1/condos/saved')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson('/api/v1/condos/'.$id.'/save')->assertNotFound();
+        $this->getJson('/api/v1/condos/developers')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_source_revocation_invalidates_summary_and_excludes_its_claims(): void
+    {
+        $id = $this->development();
+        $developmentId = DB::table('condo_developments')->where('public_id', $id)->value('id');
+        $slug = DB::table('condo_developments')->where('id', $developmentId)->value('slug');
+        $sourceId = DB::table('condo_sources')->insertGetId(['name' => 'Offer fixture source', 'url' => 'https://example.test/offer', 'source_type' => 'developer', 'reuse_authorization' => 'Explicit isolated test permission', 'active' => true]);
+        $sourcePublic = DB::table('condo_sources')->where('id', $sourceId)->value('public_id');
+        $unit = DB::table('condo_unit_types')->insertGetId(['development_id' => $developmentId, 'name' => 'Fixture unit']);
+        DB::table('condo_offers')->insert(['unit_type_id' => $unit, 'source_id' => $sourceId, 'title' => 'Fixture offer', 'status' => 'available', 'price_minor' => 123000, 'currency' => 'PHP', 'source_url' => 'https://example.test/offer', 'verified_at' => now()]);
+        (new RefreshDevelopmentSummary($developmentId))->handle();
+        $this->getJson('/api/v1/condos/'.$slug)->assertOk()->assertJsonPath('data.min_verified_price_minor', 123000);
+        $this->putJson('/api/v1/admin/condo/sources/'.$sourcePublic, ['name' => 'Offer fixture source', 'url' => 'https://example.test/offer', 'source_type' => 'developer', 'reuse_authorization' => 'Explicit isolated test permission', 'active' => false, 'reason' => 'Revoke isolated fixture source'])->assertOk();
+        $this->assertDatabaseMissing('condo_development_summaries', ['development_id' => $developmentId]);
+        $this->getJson('/api/v1/condos/'.$slug.'/sections/offers')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/condos/'.$slug)->assertOk()->assertJsonPath('data.min_verified_price_minor', null);
+        (new RefreshDevelopmentSummary($developmentId))->handle();
+        $this->getJson('/api/v1/condos/'.$slug)->assertOk()->assertJsonPath('data.min_verified_price_minor', null);
     }
 
     public function test_admin_roles_reason_audit_and_status_history_are_enforced(): void

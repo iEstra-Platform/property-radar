@@ -112,7 +112,6 @@ final class AccountController
             $this->owners->lock();
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             $this->owners->ensureRemovable($user);
-            $this->owners->ensureNoActiveOwnedOrganizations($user);
             $user->forceFill(['status' => 'deactivated'])->save();
             $this->sessions->revokeAll($user);
             $this->audit->record($user, 'account.deactivated', 'user', $user->public_id, ['status' => 'active'], ['status' => 'deactivated'], $data['reason']);
@@ -129,7 +128,6 @@ final class AccountController
             $this->owners->lock();
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
             $this->owners->ensureRemovable($user);
-            $this->owners->ensureNoActiveOwnedOrganizations($user);
             if (DB::table('account_deletion_requests')->where('user_id', $user->id)->where('status', 'pending')->exists()) {
                 return;
             } DB::table('account_deletion_requests')->insert(['public_id' => strtolower((string) Str::ulid()), 'user_id' => $user->id, 'reason' => $data['reason'], 'created_at' => now(), 'updated_at' => now()]);

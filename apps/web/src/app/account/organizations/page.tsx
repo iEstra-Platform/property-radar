@@ -1,4 +1,2 @@
-import { Organizations } from "../../../features/account/organizations";
-export default function Page() {
-  return <Organizations />;
-}
+import { notFound } from "next/navigation";
+export default function Page() { notFound(); }

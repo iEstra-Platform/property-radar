@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useApiData } from "@propertyradar/api-client/react";
 import type { CatalogOption, CursorPage } from "@propertyradar/shared-types";
 import { Button, Input, Select } from "../../components/atoms";
@@ -8,13 +8,17 @@ export function LocationPicker({
   onChange,
   cityOnly = false,
   onQueryChange,
+  clearOnQueryChange = true,
 }: {
   value: string;
   onChange: (value: string) => void;
   cityOnly?: boolean;
   onQueryChange?: (query: string) => void;
+  clearOnQueryChange?: boolean;
 }) {
   const [q, setQ] = useState("");
+  const inputId = useId();
+  const selectId = useId();
   const [search, setSearch] = useState("");
   const [cursor, setCursor] = useState("");
   useEffect(() => {
@@ -39,17 +43,17 @@ export function LocationPicker({
   );
   return (
     <div className="filter-location">
-      <label htmlFor="location-search">Find a location</label>
+      <label htmlFor={inputId}>Find a location</label>
       <Input
-        id="location-search"
+        id={inputId}
         value={q}
-        onChange={(e) => { setQ(e.target.value); onChange(""); onQueryChange?.(e.target.value); }}
+        onChange={(e) => { setQ(e.target.value); if (clearOnQueryChange) onChange(""); onQueryChange?.(e.target.value); }}
         placeholder={cityOnly ? "City or municipality" : "City, municipality or barangay"}
         autoComplete="off"
       />
-      <label htmlFor="location-select">Location</label>
+      <label htmlFor={selectId}>Location</label>
       <Select
-        id="location-select"
+        id={selectId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
